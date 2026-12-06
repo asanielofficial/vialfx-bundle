@@ -11,6 +11,8 @@ choose a different skin in that plugin).
 
 ## Skin Editor
 
+![The Skin Editor open next to Vial Reverb, with the section under the cursor outlined in the plugin](images/skin-editor.png)
+
 Open it by Alt-clicking the menu (≡) button next to the preset name and choosing **Open Skin Editor**. It is the
 editor from the main VialFX plugin: it opens next to the plugin window (never on top of it), stays on top and can be
 resized.

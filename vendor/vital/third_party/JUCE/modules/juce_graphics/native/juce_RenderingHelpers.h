@@ -2293,6 +2293,11 @@ public:
 
     void fillRectList (const RectangleList<float>& list)
     {
+        // VialFX: nothing to draw. GCC 11 at -O3 miscompiles the offsetAll() loop below for an empty list (it
+        // is reached by drawRect() with a zero-sized rectangle) and crashes, e.g. when opening Vial Delay on Linux.
+        if (list.isEmpty())
+            return;
+
         if (clip != nullptr)
         {
             if (list.getNumRectangles() == 1)

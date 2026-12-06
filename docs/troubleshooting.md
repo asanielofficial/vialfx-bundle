@@ -41,6 +41,11 @@ plugin delay compensation. See [Morph](plugins.md#vial-morph) and the FFT size o
 The VST3 version of Vial Resonator exposes hidden MIDI parameters so that hosts deliver pitch bend, slide and
 pressure. Ignore them, or hide them in your host's parameter list.
 
+## Vial Delay crashes when I open it (Linux, version 1.4)
+
+The 1.4 Linux builds crash when the Vial Delay editor opens. This is fixed after 1.4; until then use another version
+of the plugin or a Windows/macOS build.
+
 ## Skins or presets are missing
 
 They are stored in `Documents/VialFX/Bundle/` (per plugin folders and `Shared/bundle.vialskin`). Older `.vital` presets and

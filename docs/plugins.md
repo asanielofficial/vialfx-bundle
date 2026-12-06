@@ -26,10 +26,72 @@ proportions locked.
 | **Vial Morph** | The spectral morph and distortion warp of the main VialFX plugin as an effect |
 | **Vial Resonator** | A tuned resonator (Comb, Modal, String, Formant) that follows MIDI notes and MPE |
 
+## Screenshots
+
+The plugin windows at their default size, with the default skin.
+
+### Vial Chorus
+
+![Vial Chorus](images/chorus.png)
+
+### Vial Compressor
+
+![Vial Compressor](images/compressor.png)
+
+### Vial Delay
+
+![Vial Delay](images/delay.png)
+
+### Vial Distortion
+
+![Vial Distortion](images/distortion.png)
+
+### Vial EQ
+
+![Vial EQ](images/eq.png)
+
+### Vial Filter
+
+![Vial Filter](images/filter.png)
+
+### Vial Flanger
+
+![Vial Flanger](images/flanger.png)
+
+### Vial Phaser
+
+![Vial Phaser](images/phaser.png)
+
+### Vial Reverb
+
+![Vial Reverb](images/reverb.png)
+
+### Vial Pitch Shifter
+
+![Vial Pitch Shifter](images/pitch-shifter.png)
+
+### Vial Utility
+
+![Vial Utility](images/utility.png)
+
+### Vial Freq Shifter
+
+![Vial Freq Shifter](images/freq-shifter.png)
+
+### Vial Vibrato
+
+![Vial Vibrato](images/vibrato.png)
+
+### Vial Tremolo
+
+![Vial Tremolo](images/tremolo.png)
+
 Plugins that react to MIDI notes (Vial Filter with Keytrack, Vial Resonator) need MIDI routed to them in your host;
 see [troubleshooting](troubleshooting.md#a-plugin-does-not-react-to-midi).
 
 ## Vial Resonator
+
+![Vial Resonator](images/resonator.png)
 
 The Resonator rings the incoming audio at a pitch you choose, which turns noise, drums and pads into tuned sounds.
 
@@ -47,6 +109,8 @@ The Resonator rings the incoming audio at a pitch you choose, which turns noise,
 
 ## Vial Morph
 
+![Vial Morph](images/morph.png)
+
 Morph is the spectral stage and the distortion warp of VialFX in one effect: a **spectral mode** and amount (left)
 and a **warp mode** and amount (right), with a swap button between them.
 
@@ -61,12 +125,29 @@ and a **warp mode** and amount (right), with a swap button between them.
 - **Table modes:** Spectral Table and Distort Table each have a pencil that opens a full wavetable editor (save,
   import, edit, drop audio files to import) and a cogwheel that docks the table's settings menu (a live 3D view
   following the knob, plus phase, bias, smooth, drive, DC filter and mix, or gain, pitch, resonance and mix).
+<p>
+<img src="images/morph-random.png" alt="Random Amplitudes mode with MIX and SHUFFLE knobs and the dice" width="48%">
+<img src="images/morph-filter.png" alt="Spectral Filter with the curve editor docked below" width="48%">
+</p>
+
+*Left: Random Amplitudes with MIX, SHUFFLE and the dice. Right: Spectral Filter with its curve editor docked under the module.*
+
+![Spectral Table wavetable editor](images/morph-table.png)
+
+*The wavetable editor of the Spectral Table and Distort Table modes.*
+
 - **Split view:** two docked editors open side by side; the window grows to make room.
 - The drawn curves, the wavetables and the dice seed are saved with the preset.
 - **Latency:** with no spectral mode chosen there is no latency; with one, the FFT size is reported to the host for
   delay compensation.
 
 ## Settings page
+
+![Settings page of Vial Reverb](images/settings-reverb.png)
+
+*The settings page of an ordinary effect (Vial Reverb). Plugins with extra options add boxes, like the Resonator below.*
+
+![Settings page of Vial Resonator](images/settings-resonator.png)
 
 The settings cog of each plugin opens a page with:
 

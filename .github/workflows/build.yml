@@ -99,6 +99,8 @@ jobs:
           cp -r build/plugins/*_artefacts/Release/LV2/*.lv2 "$LV2_PATH"/
           lv2ls
           for uri in $(lv2ls | grep '^urn:vialfx:'); do ./lv2_host_test "$uri"; done
+          # Open every plugin's editor in a bare X server (this caught a GCC 11 crash in Vial Delay's editor).
+          for uri in $(lv2ls | grep '^urn:vialfx:'); do xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX -noreset" ./lv2_host_test "$uri" --ui 1 || exit 1; done
 
       - name: Collect bundle
         run: |

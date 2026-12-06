@@ -6,6 +6,7 @@
 #include <lv2/instance-access/instance-access.h>
 #ifdef __linux__
  #include <X11/Xlib.h>
+ #include <X11/Xatom.h>
 #endif
 #include <unistd.h>
 #include <dlfcn.h>
@@ -21,6 +22,29 @@
 #include <string>
 #include <vector>
 
+#ifdef __linux__
+// A bare Xvfb has no window manager; JUCE's X11 code expects these root properties and atoms to exist, and reads them
+// when the plugin is created, so this has to run before the plugin is instantiated.
+static void prepareXServer()
+{
+    Display* dpy = XOpenDisplay (nullptr);
+    if (! dpy) return;
+    Window root = DefaultRootWindow (dpy);
+    long workArea[4] = { 0, 0, DisplayWidth (dpy, 0), DisplayHeight (dpy, 0) }, zero = 0;
+    XChangeProperty (dpy, root, XInternAtom (dpy, "_NET_WORKAREA", False), XA_CARDINAL, 32, PropModeReplace, (unsigned char*) workArea, 4);
+    XChangeProperty (dpy, root, XInternAtom (dpy, "_NET_CURRENT_DESKTOP", False), XA_CARDINAL, 32, PropModeReplace, (unsigned char*) &zero, 1);
+    XChangeProperty (dpy, root, XInternAtom (dpy, "_NET_NUMBER_OF_DESKTOPS", False), XA_CARDINAL, 32, PropModeReplace, (unsigned char*) &zero, 1);
+    for (auto name : { "KWM_WIN_DECORATION", "WM_CHANGE_STATE", "WM_DELETE_WINDOW", "WM_PROTOCOLS", "WM_STATE", "WM_TAKE_FOCUS",
+                       "_KDE_NET_WM_WINDOW_TYPE_OVERRIDE", "_MOTIF_WM_HINTS", "_NET_FRAME_EXTENTS", "_NET_WM_ACTION_CLOSE",
+                       "_NET_WM_ACTION_FULLSCREEN", "_NET_WM_ACTION_MINIMIZE", "_NET_WM_ACTION_RESIZE", "_NET_WM_ALLOWED_ACTIONS",
+                       "_NET_WM_PING", "_NET_WM_STATE", "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_FULLSCREEN", "_NET_WM_STATE_SKIP_TASKBAR",
+                       "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_COMBO", "_NET_WM_WINDOW_TYPE_NORMAL", "_WIN_HINTS" })
+        XInternAtom (dpy, name, False);
+    XSync (dpy, False);
+    XCloseDisplay (dpy);
+}
+#endif
+
 static std::map<std::string, LV2_URID> g_uris;
 static std::vector<std::string> g_names;
 static LV2_URID mapUri (LV2_URID_Map_Handle, const char* uri)
@@ -35,6 +59,9 @@ static const char* unmapUri (LV2_URID_Unmap_Handle, LV2_URID urid) { return urid
 int main (int argc, char** argv)
 {
     if (argc < 2) { std::printf ("usage: %s <plugin uri>\n", argv[0]); return 2; }
+#ifdef __linux__
+    if (argc >= 3 && std::strcmp (argv[2], "--ui") == 0) prepareXServer();
+#endif
     LilvWorld* world = lilv_world_new();
     lilv_world_load_all (world);
     LilvNode* uri = lilv_new_uri (world, argv[1]);
@@ -138,7 +165,11 @@ int main (int argc, char** argv)
         if (! ui_inst) { std::printf ("FAIL: UI instantiate\n"); return 1; }
         std::printf ("UI instantiated, waiting %d s\n", waitSec);
         for (int t = 0; t < waitSec * 20; ++t) { while (XPending (dpy)) { XEvent e; XNextEvent (dpy, &e); } usleep (50000); }
-        if (const char* shot = std::getenv ("LV2_SHOT")) { char cmd[512]; std::snprintf (cmd, sizeof cmd, "import -window root %s", shot); std::system (cmd); }
+        if (const char* shot = std::getenv ("LV2_SHOT"))   // needs ImageMagick; captures just the plugin's editor window
+        {
+            char cmd[512]; std::snprintf (cmd, sizeof cmd, "import -window 0x%lx '%s'", (unsigned long) (uintptr_t) widget, shot);
+            std::system (cmd);
+        }
         desc->cleanup (ui_inst);
         XDestroyWindow (dpy, parent); XCloseDisplay (dpy);
         std::printf ("UI closed cleanly\n");

@@ -50,6 +50,17 @@ Version 1.3 also has installers; from 1.4 on, VialLauncher replaces them.
 
 ## The plugins
 
+| | |
+|---|---|
+| <img src="docs/images/chorus.png" alt="Vial Chorus" width="100%"><br>**Vial Chorus** | <img src="docs/images/compressor.png" alt="Vial Compressor" width="100%"><br>**Vial Compressor** |
+| <img src="docs/images/delay.png" alt="Vial Delay" width="100%"><br>**Vial Delay** | <img src="docs/images/distortion.png" alt="Vial Distortion" width="100%"><br>**Vial Distortion** |
+| <img src="docs/images/eq.png" alt="Vial EQ" width="100%"><br>**Vial EQ** | <img src="docs/images/filter.png" alt="Vial Filter" width="100%"><br>**Vial Filter** |
+| <img src="docs/images/flanger.png" alt="Vial Flanger" width="100%"><br>**Vial Flanger** | <img src="docs/images/phaser.png" alt="Vial Phaser" width="100%"><br>**Vial Phaser** |
+| <img src="docs/images/reverb.png" alt="Vial Reverb" width="100%"><br>**Vial Reverb** | <img src="docs/images/pitch-shifter.png" alt="Vial Pitch Shifter" width="100%"><br>**Vial Pitch Shifter** |
+| <img src="docs/images/utility.png" alt="Vial Utility" width="100%"><br>**Vial Utility** | <img src="docs/images/freq-shifter.png" alt="Vial Freq Shifter" width="100%"><br>**Vial Freq Shifter** |
+| <img src="docs/images/vibrato.png" alt="Vial Vibrato" width="100%"><br>**Vial Vibrato** | <img src="docs/images/tremolo.png" alt="Vial Tremolo" width="100%"><br>**Vial Tremolo** |
+| <img src="docs/images/morph.png" alt="Vial Morph" width="100%"><br>**Vial Morph** | <img src="docs/images/resonator.png" alt="Vial Resonator" width="100%"><br>**Vial Resonator** |
+
 | Plugin | What it is |
 |---|---|
 | **Vial Chorus** | Voices, delay, feedback, mod depth and tempo sync |
@@ -69,7 +80,7 @@ Version 1.3 also has installers; from 1.4 on, VialLauncher replaces them.
 | **Vial Morph** | Spectral morph and distortion warp with drawn curves and wavetables |
 | **Vial Resonator** | Tuned resonator (Comb, Modal, String, Formant) with MIDI, MPE and Scala tuning |
 
-Full descriptions, the Morph and Resonator guides, the settings page and presets are in [docs/plugins.md](docs/plugins.md).
+Every plugin has the same window layout (top bar with spectrum, preset browser, volume and level meter, settings cog; the effect below). Full descriptions, the Morph and Resonator guides, the settings page and presets are in [docs/plugins.md](docs/plugins.md).
 
 ## Documentation
 

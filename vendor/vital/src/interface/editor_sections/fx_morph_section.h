@@ -570,11 +570,10 @@ class FxMorphSection : public SynthSection {
       if (parent == nullptr || parent->getSynth() == nullptr)
         return;
 
-      std::string name = id_ + "_random_dice";
-      auto& controls = parent->getSynth()->getControls();
-      auto control = controls.find(name);
-      float current = control != controls.end() && control->second ? control->second->value() : 0.0f;
-      parent->getSynth()->valueChangedInternal(name, current > 0.5f ? 0.0f : 1.0f);
+      // The click writes the scrambled seed into the seed parameter (a number the host can see and record), which is
+      // what a flip of the dice switch does inside the effect.
+      uint32_t seed = parent->getSynth()->getEngine()->nextRandomSeed();
+      parent->getSynth()->valueChangedInternal(id_ + "_random_seed", static_cast<float>(seed));
       parent->notifyChange();
     }
 

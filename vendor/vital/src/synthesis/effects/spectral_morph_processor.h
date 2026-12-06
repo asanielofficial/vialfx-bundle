@@ -67,6 +67,7 @@ namespace vital {
         kPosition,
         kShuffle,
         kDice,
+        kSeed,
         kModulator,
         // Detail controls of the three drawable modes (0..1, 0.5 = the standard behaviour).
         kGain,        // output level, 0..2x
@@ -116,6 +117,7 @@ namespace vital {
       };
 
       static constexpr uint32_t kDefaultSeed = 4;
+      static constexpr uint32_t kMaxSeed = 999;   // the seed parameter runs 0..999; dice flips stay in that range too
       static constexpr int kNumFftSizes = 8;
       static constexpr int kMinFftBits = 8;
       static constexpr int kMaxFftSize = 1 << (kMinFftBits + kNumFftSizes - 1);
@@ -195,14 +197,19 @@ namespace vital {
       int latencySamples() const { return latency_; }
 
       // Random Amplitudes: the seed picks the per-bin gain pattern, the shuffle input (0..1, modulatable) walks through
-      // a chain of 8 further patterns derived from it, blending smoothly between neighbours. The dice input is a
-      // switch: every time it flips (GUI press or host automation) the seed is scrambled to a new one.
+      // a chain of 8 further patterns derived from it, blending smoothly between neighbours.
+      //  - The seed input is the "Seed" parameter (a whole number, 0..999, automatable): whenever its value changes,
+      //    the seed becomes that number.
+      //  - The dice input is a 0/1 switch: every time it flips (host automation or modulation) the current seed is
+      //    scrambled to a new one. The dice button in the editor writes the scrambled seed into the seed parameter
+      //    instead, so the host sees (and can record) the new number.
       //
-      // setSeed is for loading a preset or resetting: the new seed is the baseline, and the dice position it comes
-      // with does not count as a flip. Safe to call from the message thread.
+      // setSeed is for loading a preset or resetting: the new seed is the baseline, and the dice and seed values it
+      // comes with do not count as changes. Safe to call from the message thread.
       void setSeed(uint32_t seed) {
         seed_ = seed;
         dice_sync_ = true;
+        seed_sync_ = true;
       }
 
       uint32_t seed() const { return seed_; }
@@ -210,7 +217,7 @@ namespace vital {
       static uint32_t scrambleSeed(uint32_t seed) {
         uint32_t x = seed * 747796405u + 2891336453u;
         x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u;
-        return (x >> 22u) ^ x;
+        return ((x >> 22u) ^ x) % (kMaxSeed + 1);
       }
 
       // Drawn curves (0..1 over 20 Hz..20 kHz on a log axis) for Spectral Filter, Phaser and Flanger.
@@ -259,6 +266,18 @@ namespace vital {
           vocode_level_db_ = std::max(-12.0f, std::min(input(kVocodeLevel)->source->buffer[0][0], 24.0f));
           vocode_whiten_ = std::max(0.0f, std::min(input(kVocodeWhiten)->source->buffer[0][0], 1.0f));
         }
+        float seed_param = std::max(0.0f, std::min(std::round(input(kSeed)->source->buffer[0][0]),
+                                                  static_cast<float>(kMaxSeed)));
+        bool seed_changed = false;
+        if (seed_sync_ || last_seed_param_ < 0.0f) {
+          last_seed_param_ = seed_param;
+          seed_sync_ = false;
+        }
+        else if (seed_param != last_seed_param_) {
+          last_seed_param_ = seed_param;
+          seed_ = static_cast<uint32_t>(seed_param);
+          seed_changed = true;
+        }
         float dice = input(kDice)->source->buffer[0][0] > 0.5f ? 1.0f : 0.0f;
         if (dice_sync_ || last_dice_ < 0.0f) {
           last_dice_ = dice;
@@ -266,7 +285,8 @@ namespace vital {
         }
         else if (dice != last_dice_) {
           last_dice_ = dice;
-          seed_ = scrambleSeed(seed_);
+          if (!seed_changed)   // a seed that was just written (the editor's dice button) is the new seed already
+            seed_ = scrambleSeed(seed_);
         }
 
         // The FFT only runs when it has something to do. With the mode neutral (and the dry/wet fade finished) the
@@ -1081,6 +1101,8 @@ namespace vital {
       uint32_t vocode_rng_ = 12345u;
       float last_dice_ = -1.0f;
       bool dice_sync_ = false;
+      float last_seed_param_ = -1.0f;
+      bool seed_sync_ = false;
       bool random_valid_[2] = { false, false };
       uint32_t random_seed_[2] = { 0, 0 };
       int random_index_[2] = { 0, 0 };

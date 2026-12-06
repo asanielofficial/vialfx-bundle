@@ -726,6 +726,60 @@ int main(int argc, char** argv) {
       std::printf("      warp %2d %-22s energy %.4f\n", m, name.toRawUTF8(), e);
       CHECK(fin, (String("warp ") + name + " stays finite").toRawUTF8());
     }
+    // The Random Amplitudes seed is an automatable parameter: same seed = same sound, another seed = another pattern.
+    {
+      auto *seed = find("Morph Random Seed");
+      CHECK(seed != nullptr, "seed parameter found");
+      int random_mode = -1;
+      for (int m = 0; m < n_spec; ++m)
+        if (spec->getText((float) m / (float) (n_spec - 1), 32).containsIgnoreCase("Random")) random_mode = m;
+      CHECK(random_mode > 0, "Random Amplitudes mode found");
+      if (seed && random_mode > 0) {
+        spec->setValue((float) random_mode / (float) (n_spec - 1)); amt->setValue(1.0f);
+        auto fingerprint = [&](float seed_value) {
+          seed->setValue(seed_value / 999.0f);
+          plugin->reset();
+          std::vector<float> out; MidiBuffer midi; AudioBuffer<float> buf(2, block); Random rnd(99);
+          for (int b = 0; b < 60; ++b) {
+            for (int i = 0; i < block; ++i) { float v = 0.3f * (rnd.nextFloat() * 2.0f - 1.0f); buf.setSample(0, i, v); buf.setSample(1, i, v); }
+            plugin->processBlock(buf, midi);
+            if (b >= 56) for (int i = 0; i < block; ++i) out.push_back(buf.getSample(0, i));
+          }
+          return out;
+        };
+        auto distance = [](const std::vector<float>& x, const std::vector<float>& y) {
+          double d = 0, n = 0;
+          for (size_t i = 0; i < x.size(); ++i) { d += (x[i] - y[i]) * (x[i] - y[i]); n += x[i] * x[i]; }
+          return std::sqrt(d / std::max(n, 1e-12));
+        };
+        auto a1 = fingerprint(123), a2 = fingerprint(123), b1 = fingerprint(124), c1 = fingerprint(900);
+        std::printf("      seed text '%s'; same-seed difference %.4f, seed 123 vs 124 %.3f, 123 vs 900 %.3f\n",
+                    seed->getText(123.0f / 999.0f, 32).toRawUTF8(), distance(a1, a2), distance(a1, b1), distance(a1, c1));
+        CHECK(seed->getText(123.0f / 999.0f, 32) == "123", "seed shows as a whole number");
+        CHECK(distance(a1, a2) < 0.01, "the same seed gives the same sound");
+        CHECK(distance(a1, b1) > 0.2 && distance(a1, c1) > 0.2, "different seeds give different patterns");
+        // The dice is a 0/1 switch: flipping it scrambles the seed (a new pattern); setting it to the same value does not.
+        if (auto *dice = find("Morph Random Dice")) {
+          auto render = [&]() {
+            std::vector<float> out; MidiBuffer midi; AudioBuffer<float> buf(2, block); Random rnd(99);
+            for (int b = 0; b < 60; ++b) {
+              for (int i = 0; i < block; ++i) { float v = 0.3f * (rnd.nextFloat() * 2.0f - 1.0f); buf.setSample(0, i, v); buf.setSample(1, i, v); }
+              plugin->processBlock(buf, midi);
+              if (b >= 56) for (int i = 0; i < block; ++i) out.push_back(buf.getSample(0, i));
+            }
+            return out;
+          };
+          dice->setValue(0.0f); auto base = fingerprint(123);
+          dice->setValue(1.0f); auto flipped = render();
+          auto again = render();
+          dice->setValue(0.0f); auto flipped_back = render();
+          std::printf("      dice flip changes sound by %.3f; held %.4f; flip back %.3f\n", distance(base, flipped), distance(flipped, again), distance(flipped, flipped_back));
+          CHECK(distance(base, flipped) > 0.2, "flipping the dice switch scrambles the seed");
+          CHECK(distance(flipped, again) < 0.01, "holding the dice does not keep scrambling");
+          CHECK(distance(flipped, flipped_back) > 0.2, "flipping the dice back scrambles again");
+        }
+      }
+    }
     std::printf(failures ? "\n%d FAILURE(S)\n" : "\nALL CHECKS PASSED\n", failures);
     return failures ? 1 : 0;
   }

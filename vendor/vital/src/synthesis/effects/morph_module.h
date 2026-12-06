@@ -81,6 +81,7 @@ namespace vital {
         spectral_->plug(&engaged_out_, SpectralMorphProcessor::kEngaged);
         spectral_->plug(shuffle, SpectralMorphProcessor::kShuffle);
         spectral_->plug(dice, SpectralMorphProcessor::kDice);
+        spectral_->plug(createMonoModControl("morph_random_seed"), SpectralMorphProcessor::kSeed);
         spectral_->plug(createMonoModControl("morph_spectral_position"), SpectralMorphProcessor::kPosition);
         spectral_->plug(createMonoModControl("morph_spectral_gain"), SpectralMorphProcessor::kGain);
         spectral_->plug(createMonoModControl("morph_spectral_density"), SpectralMorphProcessor::kDensity);

@@ -114,6 +114,8 @@ namespace vital {
       void resetFilterDrawings();
       void setRandomSeed(uint32_t seed);
       uint32_t getRandomSeed() const;
+      // The seed the dice button moves to (what a dice flip scrambles the current seed into).
+      uint32_t nextRandomSeed() const;
 
     private:
       EffectsModulationHandler* modulation_handler_;

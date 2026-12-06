@@ -115,7 +115,7 @@ Options, Linux packages, tests, CI workflows and the release steps are in [docs/
   tried in a host.
 - LV2 versions don't receive host tempo or position yet (tempo sync uses the plugin's own tempo) and have an empty
   host preset list.
-- Drawn curves, wavetables and the dice seed in Vial Morph are saved with the preset but cannot be automated.
+- Drawn curves and wavetables in Vial Morph are saved with the preset but cannot be automated. (The Random Amplitudes dice and seed can.)
 - Vial Resonator supports Scala scale files but not MTS-ESP, and has had little testing on macOS. Its VST3 shows the
   host a long list of hidden MIDI parameters.
 - Vial Morph leaves out Vocode, FM and RM, which need a sidechain lane the effect does not have.

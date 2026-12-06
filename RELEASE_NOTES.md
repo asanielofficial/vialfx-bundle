@@ -3,6 +3,10 @@
 Sixteen audio effect plugins, each one its own plugin in its own window, built from the effects of the open-source
 synthesizer Vital and a few new ones in the same style. VST3, CLAP and LV2 for Windows, Linux and macOS, plus AU for macOS.
 
+## Unreleased
+
+- **Vial Morph:** the Random Amplitudes dice is a 0/1 switch that scrambles the seed on every flip, and there is a new automatable **Morph Random Seed** parameter (0 to 999). The editor's dice click writes the new seed into that parameter.
+
 ## What's new in 1.4.1
 
 - **Fix (Linux):** opening the Vial Delay editor crashed in the 1.4 Linux build (VST3, CLAP and LV2), caused by a GCC 11 miscompile of JUCE's rectangle drawing; patched in the vendored JUCE. Windows and macOS builds were not affected.

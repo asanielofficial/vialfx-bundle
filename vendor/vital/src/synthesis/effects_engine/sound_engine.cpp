@@ -446,6 +446,10 @@ namespace vital {
     return static_cast<MorphModule*>(effect_chain_->getEffect(constants::kMorph))->seed();
   }
 
+  uint32_t SoundEngine::nextRandomSeed() const {
+    return SpectralMorphProcessor::scrambleSeed(getRandomSeed());
+  }
+
   Sample* SoundEngine::getSample() {
     return nullptr;
   }

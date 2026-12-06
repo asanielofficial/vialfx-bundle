@@ -115,7 +115,7 @@ Morph is the spectral stage and the distortion warp of VialFX in one effect: a *
 and a **warp mode** and amount (right), with a swap button between them.
 
 - **Spectral modes:** Formant Scale, Harmonic Stretch, Inharmonic Stretch, Smear, Random Amplitudes (with the dice
-  button that picks a new seed), Low Pass, High Pass, Phase Disperse, Shepard Tone, Spectral Time Skew, Spectral
+  button that picks a new seed; both the dice and the seed are automatable, see below), Low Pass, High Pass, Phase Disperse, Shepard Tone, Spectral Time Skew, Spectral
   Gate, and the drawn and table modes below.
 - **Warp modes:** Sync, Formant, Quantize, Bend, Squeeze, Pulse and Distort Table. (FM, RM and Vocode need a
   sidechain lane and are not part of the effect.)
@@ -137,7 +137,11 @@ and a **warp mode** and amount (right), with a swap button between them.
 *The wavetable editor of the Spectral Table and Distort Table modes.*
 
 - **Split view:** two docked editors open side by side; the window grows to make room.
-- The drawn curves, the wavetables and the dice seed are saved with the preset.
+- **Dice and seed (Random Amplitudes):** the dice is a 0/1 switch: every time it flips (automation or modulation) the
+  seed is scrambled to a new one. The **Morph Random Seed** parameter (0 to 999) sets the seed directly and can be
+  automated or recorded. Clicking the dice in the editor writes the scrambled seed into the seed parameter, so your host
+  sees the number it landed on.
+- The drawn curves and the wavetables are saved with the preset, and so is the seed.
 - **Latency:** with no spectral mode chosen there is no latency; with one, the FFT size is reported to the host for
   delay compensation.
 
@@ -169,5 +173,5 @@ with the plugin state.
 
 ## Automation
 
-Only the effect's own parameters, bypass and the volume are exposed to the host. Drawn curves, wavetables and the dice
-seed in Vial Morph are saved with the preset but cannot be automated.
+Only the effect's own parameters, bypass and the volume are exposed to the host. Drawn curves and wavetables in Vial
+Morph are saved with the preset but cannot be automated. The Random Amplitudes dice (0/1 switch) and seed (0 to 999) can.

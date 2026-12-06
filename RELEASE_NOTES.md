@@ -1,15 +1,15 @@
-# VialFX-Bundle 1.4
+# VialFX-Bundle 1.4.1
 
 Sixteen audio effect plugins, each one its own plugin in its own window, built from the effects of the open-source
 synthesizer Vital and a few new ones in the same style. VST3, CLAP and LV2 for Windows, Linux and macOS, plus AU for macOS.
 
-## Next release (not yet published)
+## What's new in 1.4.1
 
 - **Fix (Linux):** opening the Vial Delay editor crashed in the 1.4 Linux build (VST3, CLAP and LV2), caused by a GCC 11 miscompile of JUCE's rectangle drawing; patched in the vendored JUCE. Windows and macOS builds were not affected.
 - CI now opens every plugin's editor on Linux so this kind of crash is caught before release.
 - Documentation: screenshots and new guides under `docs/`.
 
-## What's new in 1.4
+## What was new in 1.4
 
 - **LV2 for Linux, Windows and macOS:** every plugin builds as an `.lv2` bundle (MIDI input for Filter and Resonator). Tested in a lilv host on Linux; Windows and macOS builds are new.
 - **No more installers:** VialLauncher (separate repository) replaces the Windows .exe and macOS .pkg; releases ship portable archives only.
@@ -43,8 +43,8 @@ synthesizer Vital and a few new ones in the same style. VST3, CLAP and LV2 for W
 
 | File | What it is |
 |---|---|
-| `VialFX-Bundle-1.4-linux.tar.gz` | Linux VST3 + CLAP |
-| `VialFX-Bundle-1.4-windows.zip`, `VialFX-Bundle-1.4-macos.zip` | Manual-install archives |
+| `VialFX-Bundle-1.4.1-linux.tar.gz` | Linux VST3 + CLAP |
+| `VialFX-Bundle-1.4.1-windows.zip`, `VialFX-Bundle-1.4.1-macos.zip` | Manual-install archives |
 
 Builds are unsigned (macOS: ad-hoc signed). Windows: *More info > Run anyway* on the SmartScreen prompt. macOS:
 right-click the installer and choose *Open*. See the README for install locations.

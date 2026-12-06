@@ -20,9 +20,9 @@ format into your system plugin folders and rescan in your DAW:
 
 | File | What it is |
 |---|---|
-| `VialFX-Bundle-1.4-windows.zip` | `VST3/`, `CLAP/`, `LV2/` |
-| `VialFX-Bundle-1.4-linux.tar.gz` | `VST3/`, `CLAP/`, `LV2/` |
-| `VialFX-Bundle-1.4-macos.zip` | `VST3/`, `CLAP/`, `LV2/`, `AU/` (universal; ad-hoc signed, allow it once in Privacy & Security) |
+| `VialFX-Bundle-1.4.1-windows.zip` | `VST3/`, `CLAP/`, `LV2/` |
+| `VialFX-Bundle-1.4.1-linux.tar.gz` | `VST3/`, `CLAP/`, `LV2/` |
+| `VialFX-Bundle-1.4.1-macos.zip` | `VST3/`, `CLAP/`, `LV2/`, `AU/` (universal; ad-hoc signed, allow it once in Privacy & Security) |
 
 | Format | Windows | Linux | macOS |
 |---|---|---|---|

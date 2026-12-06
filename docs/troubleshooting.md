@@ -43,8 +43,7 @@ pressure. Ignore them, or hide them in your host's parameter list.
 
 ## Vial Delay crashes when I open it (Linux, version 1.4)
 
-The 1.4 Linux builds crash when the Vial Delay editor opens. This is fixed after 1.4; until then use another version
-of the plugin or a Windows/macOS build.
+The 1.4 Linux builds crash when the Vial Delay editor opens. This is fixed in 1.4.1; update to it.
 
 ## Skins or presets are missing
 

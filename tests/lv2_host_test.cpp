@@ -60,6 +60,9 @@ int main (int argc, char** argv)
 {
     if (argc < 2) { std::printf ("usage: %s <plugin uri>\n", argv[0]); return 2; }
 #ifdef __linux__
+    XInitThreads();   // the plugin's message thread talks to X too
+#endif
+#ifdef __linux__
     if (argc >= 3 && std::strcmp (argv[2], "--ui") == 0) prepareXServer();
 #endif
     LilvWorld* world = lilv_world_new();

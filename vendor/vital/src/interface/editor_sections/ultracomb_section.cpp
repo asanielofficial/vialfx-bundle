@@ -67,8 +67,8 @@ class UltracombViewer : public OpenGlLineRenderer {
       if (!flanging_ || width <= 0.0f)
         return;
       const float sample_rate = 48000.0f;
-      const float wet_delay = std::pow(static_cast<float>(flanging_->getValue()), 2.0f) * vital::Ultracomb::kMaxDelaySeconds;
-      const float dry_delay = std::pow(static_cast<float>(chaos_->getValue()), 2.0f) * vital::Ultracomb::kMaxDelaySeconds;
+      const float wet_seconds = std::pow(static_cast<float>(flanging_->getValue()), 4.0f) * vital::Ultracomb::kMaxDelaySeconds;
+      const float dry_seconds = std::pow(static_cast<float>(chaos_->getValue()), 4.0f) * vital::Ultracomb::kMaxDelaySeconds;
       const float strength = static_cast<float>(strength_->getValue());
       const float multiplier = static_cast<float>(multiplier_->getValue());
       const float low = std::pow(2.0f, static_cast<float>(low_cut_->getValue()));
@@ -96,13 +96,15 @@ class UltracombViewer : public OpenGlLineRenderer {
         for (int k = 0; k < vital::Ultracomb::kNumAllpass; ++k)
           notches *= allpass;
 
-        const Complex dry = std::polar(1.0f, -2.0f * 3.14159265f * f * dry_delay);
-        const Complex wet = std::polar(1.0f, -2.0f * 3.14159265f * f * wet_delay - rotation) * notches;
-        const Complex stage = 0.5f * (dry + wet);
-
         Complex chain(1.0f, 0.0f);
-        for (int s = 0; s < used; ++s)
+        for (int s = 0; s < used; ++s) {
+          const float dry_delay = vital::Ultracomb::stageDelay(dry_seconds, s);
+          const float wet_delay = vital::Ultracomb::stageDelay(wet_seconds, s);
+          const Complex dry = std::polar(1.0f, -2.0f * 3.14159265f * f * dry_delay);
+          const Complex wet = std::polar(1.0f, -2.0f * 3.14159265f * f * wet_delay - rotation) * notches;
+          const Complex stage = 0.5f * (dry + wet);
           chain *= (s < full) ? stage : Complex(1.0f, 0.0f) + (stage - Complex(1.0f, 0.0f)) * fraction;
+        }
 
         const Complex mixed = Complex(1.0f, 0.0f) + (chain - Complex(1.0f, 0.0f)) * strength;
         const float band = lr4Window(f, low, high);

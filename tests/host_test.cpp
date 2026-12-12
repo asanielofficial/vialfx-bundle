@@ -804,8 +804,8 @@ int main(int argc, char** argv) {
     };
     auto hz = [](double f) { return (float) ((std::log2(f) - 4.906891) / (14.425215 - 4.906891)); };
     struct Cfg { const char* name; float flang, chaos, phasing, speedHz, mult, strength; };
-    const Cfg cfgs[] = { {"defaults",0,0,0,0,1,1}, {"flange 5ms",0.0447f,0,0,0,1,1}, {"shift 5Hz",0,0,0,5,1,1},
-      {"typical",0.05f,0.01f,0.4f,5,3,1}, {"long",0.6f,0.3f,0.6f,12,6,1}, {"max",1,1,1,30,8,1} };
+    const Cfg cfgs[] = { {"defaults",0,0,0,0,1,1}, {"flange 5ms",0.2115f,0,0,0,1,1}, {"shift 5Hz",0,0,0,5,1,1},
+      {"typical",0.2f,0.1f,0.4f,5,3,1}, {"long",0.6f,0.3f,0.6f,12,6,1}, {"max",1,1,1,30,8,1} };
     int bad = 0;
     for (double rate : { 44100.0, 48000.0, 96000.0 })
       for (int block : { 64, 480, 1024 })
@@ -853,7 +853,7 @@ int main(int argc, char** argv) {
       for (int dir = 0; dir < 2; ++dir) {
         plugin->setPlayConfigDetails(2, 2, rate, block); plugin->prepareToPlay(rate, block);
         // a typical working setting
-        find("Ultracomb Flanging")->setValue(0.05f); find("Ultracomb Chaos")->setValue(0.0f); find("Ultracomb Phasing")->setValue(0.4f);
+        find("Ultracomb Flanging")->setValue(0.2f); find("Ultracomb Chaos")->setValue(0.0f); find("Ultracomb Phasing")->setValue(0.4f);
         find("Ultracomb Speed")->setValue(0.58f); find("Ultracomb Multiplier")->setValue(0.3f); find("Ultracomb Strength")->setValue(1.0f);
         find("Ultracomb Low Cut")->setValue(0.0f); find("Ultracomb High Cut")->setValue(1.0f);
         plugin->reset();
@@ -938,7 +938,7 @@ int main(int argc, char** argv) {
     CHECK(std::abs(amp(a, 1000) / in_amp - 1.0) < 0.05, "default settings pass the signal through");
 
     // Flanging 1 ms: comb with the first notch at 500 Hz, a peak at 1 kHz.
-    reset(); flanging->setValue(0.02f);
+    reset(); flanging->setValue(0.1414f);
     auto notch = play(500, 160), peak = play(1000, 160);
     std::printf("      flanging 1 ms: 500 Hz %.4f, 1 kHz %.4f\n", amp(notch, 500) / in_amp, amp(peak, 1000) / in_amp);
     CHECK(amp(notch, 500) / in_amp < 0.2 && amp(peak, 1000) / in_amp > 0.8, "flanging makes a comb (notch at 500 Hz)");
@@ -982,7 +982,7 @@ int main(int argc, char** argv) {
       }
       return out;
     };
-    reset(); flanging->setValue(0.02f);
+    reset(); flanging->setValue(0.1414f);
     auto m1 = two_tone(200);
     multiplier->setValue(1.0f / 7.0f);
     auto m2 = two_tone(200);
@@ -994,9 +994,23 @@ int main(int argc, char** argv) {
     CHECK(r15 < r1 && r15 > r2, "a fractional multiplier blends the extra stage in");
 
     // Phasing adds all-pass notches (no change in level at defaults, changes the response when raised).
-    reset(); phasing->setValue(0.5f); flanging->setValue(0.02f);
+    reset(); phasing->setValue(0.5f); flanging->setValue(0.1414f);
     auto ph = play(1000, 160, true);
     CHECK(finite_bounded(ph, 4.0f), "phasing output is finite");
+
+    // Echoes do not pile up: an impulse through 6 stages of 324 ms of Flanging leaves a tail well under the
+    // 6 x 324 ms an unscaled cascade would have (stages after the first shorten the part beyond 30 ms).
+    reset(); flanging->setValue(0.6f); multiplier->setValue(5.0f / 7.0f);
+    {
+      plugin->reset(); MidiBuffer midi; AudioBuffer<float> buf(2, block); long last = 0, pos = 0;
+      for (int b = 0; b < 48000 * 3 / block; ++b) {
+        buf.clear(); if (b == 0) { buf.setSample(0, 0, 0.5f); buf.setSample(1, 0, 0.5f); }
+        plugin->processBlock(buf, midi);
+        for (int i = 0; i < block; ++i, ++pos) if (std::fabs(buf.getSample(0, i)) > 1.0e-4f) last = pos;
+      }
+      std::printf("      echo tail with multiplier 6, flanging 324 ms: %.2f s (unscaled cascade: 1.94 s)\n", last / 48000.0);
+      CHECK(last / 48000.0 < 1.2 && last / 48000.0 > 0.5, "long delays do not stack into a long echo cloud");
+    }
 
     // Everything at the extremes stays finite and bounded.
     reset(); strength->setValue(1.0f); phasing->setValue(1.0f); flanging->setValue(1.0f); chaos->setValue(1.0f);

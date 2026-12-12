@@ -11,7 +11,9 @@ namespace vital {
     constexpr float kUcButterworthQ = 0.70710678f;
     constexpr float kUcShiftFadeSeconds = 0.05f;
     constexpr float kUcPowerWindowSeconds = 0.3f;     // gain compensation measures over about 300 ms: it levels, it does not pump
-    constexpr float kUcMaxDelayRate = 0.25f;        // samples of delay change per sample
+    constexpr float kUcMaxDelayRate = 0.25f;        // samples of delay change per sample while gliding
+    constexpr float kUcJumpSeconds = 0.0015f;       // a delay change bigger than this crossfades
+    constexpr float kUcFadeSeconds = 0.025f;
     constexpr int kUcHilbertQuality = 1;              // 12 poles
   }
 
@@ -60,8 +62,9 @@ namespace vital {
       b->reset();
   }
 
-  float Ultracomb::Stage::tick(float x, float wet_delay, float dry_delay, float shift_amount, float cosine, float sine) {
-    float w = wet.tick(x, wet_delay);
+  float Ultracomb::Stage::tick(float x, float wet_delay, float dry_delay, const DelayParams& delay_params,
+                               float shift_amount, float cosine, float sine) {
+    float w = wet.tick(x, wet_delay, delay_params);
     for (Biquad& a : allpass)
       w = a.tick(w);
     if (shift_amount > 0.0f) {
@@ -70,7 +73,7 @@ namespace vital {
       float shifted = re * cosine - im * sine;
       w += (shifted - w) * shift_amount;
     }
-    return 0.5f * (dry.tick(x, dry_delay) + w);
+    return 0.5f * (dry.tick(x, dry_delay, delay_params) + w);
   }
 
   void Ultracomb::Stage::clear() {
@@ -162,8 +165,8 @@ namespace vital {
     auto clampf = [](float v, float lo, float hi) { return std::min(std::max(v, lo), hi); };
     const float target_strength = clampf(input(kStrength)->at(0)[0], 0.0f, 1.0f);
     const float target_phasing = clampf(input(kPhasing)->at(0)[0], 0.0f, 1.0f);
-    const float target_wet_delay = clampf(input(kFlanging)->at(0)[0], 0.0f, 1.0f) * kMaxDelaySeconds * sample_rate;
-    const float target_dry_delay = clampf(input(kChaos)->at(0)[0], 0.0f, 1.0f) * kMaxDelaySeconds * sample_rate;
+    const float wet_seconds = clampf(input(kFlanging)->at(0)[0], 0.0f, 1.0f) * kMaxDelaySeconds;
+    const float dry_seconds = clampf(input(kChaos)->at(0)[0], 0.0f, 1.0f) * kMaxDelaySeconds;
     const float target_shift = clampf(input(kSpeed)->at(0)[0], -30.0f, 30.0f);
     const float target_multiplier = clampf(input(kMultiplier)->at(0)[0], 1.0f, static_cast<float>(kMaxStages));
     const float target_low = clampf(input(kLowCut)->at(0)[0], 30.0f, 0.45f * sample_rate);
@@ -177,8 +180,6 @@ namespace vital {
       high_cut_ = target_high;
       strength_ = target_strength;
       multiplier_ = target_multiplier;
-      for (Channel& channel : channels_)
-        channel.wet_delay = target_wet_delay, channel.dry_delay = target_dry_delay;
       first_block_ = false;
     }
     phasing_ += (target_phasing - phasing_) * block_smooth;
@@ -210,6 +211,11 @@ namespace vital {
     const float fast_smooth = 1.0f - std::exp(-1.0f / (0.012f * sample_rate));
     const float kUcDcCoef = 1.0f - 2.0f * kUcPi * 8.0f / sample_rate;   // DC blocker corner at 8 Hz
     const bool shift_on = std::fabs(target_shift) > 1.0e-3f;
+    DelayParams delay_params;
+    delay_params.glide = sample_smooth;
+    delay_params.max_rate = kUcMaxDelayRate;
+    delay_params.jump = kUcJumpSeconds * sample_rate;
+    delay_params.fade_step = 1.0f / (kUcFadeSeconds * sample_rate);
 
     for (int i = 0; i < num_samples; ++i) {
       shift_ += (target_shift - shift_) * sample_smooth;
@@ -238,17 +244,14 @@ namespace vital {
       float result[2];
       for (int c = 0; c < 2; ++c) {
         Channel& channel = channels_[c];
-        // Delay times glide like a tape delay: smoothed, and never faster than a quarter of a sample per sample
-        // (a pitch bend of at most 25%), so a sudden jump to a long delay cannot sweep the read position wildly.
-        channel.wet_delay += clampf((target_wet_delay - channel.wet_delay) * sample_smooth, -kUcMaxDelayRate, kUcMaxDelayRate);
-        channel.dry_delay += clampf((target_dry_delay - channel.dry_delay) * sample_smooth, -kUcMaxDelayRate, kUcMaxDelayRate);
-
         float lo, mid, hi;
         channel.crossover.split(audio_in[i][c], lo, mid, hi);
 
         float wet = mid;
         for (int s = 0; s < used; ++s) {
-          float out = channel.stages[s].tick(wet, channel.wet_delay, channel.dry_delay, shift_fade_, cosine, sine);
+          const float wet_delay = stageDelay(wet_seconds, s) * sample_rate;
+          const float dry_delay = stageDelay(dry_seconds, s) * sample_rate;
+          float out = channel.stages[s].tick(wet, wet_delay, dry_delay, delay_params, shift_fade_, cosine, sine);
           wet = (s < full) ? out : wet + (out - wet) * fraction;
         }
 
@@ -271,7 +274,7 @@ namespace vital {
         // (the fast reading only counts when it is clearly above the slow one, so ripple does not bias the gain)
         float post_measure = channel.post_fast > 1.5f * channel.post_power ? channel.post_fast : channel.post_power;
         float target_gain = std::sqrt((channel.pre_power + 1.0e-9f) / (post_measure + 1.0e-9f));
-        target_gain = clampf(target_gain, 0.25f, 4.0f);
+        target_gain = clampf(target_gain, 0.25f, 2.0f);   // at most +6 dB, so spread-out echoes are not boosted
         channel.gain += (target_gain - channel.gain) * (target_gain < channel.gain ? gain_down : gain_up);
         wet *= channel.gain;
 

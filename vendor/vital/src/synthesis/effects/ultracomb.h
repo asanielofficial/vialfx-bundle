@@ -54,6 +54,16 @@ namespace vital {
       // All-pass centre frequency and Q for a Phasing position (0..1); shared with the editor's display.
       static void phasingToAllpass(float phasing, float sample_rate, float& frequency, float& q);
 
+      // The delay one stage uses for a Flanging or Chaos setting (seconds). Short times (the comb range, up to 30 ms) are
+      // the same in every stage so stacking deepens the same notches; the part beyond that shrinks with each stage, so
+      // long delays do not pile up into a dense cloud of echoes.
+      static float stageDelay(float seconds, int stage) {
+        constexpr float kCombRange = 0.03f;
+        if (seconds <= kCombRange)
+          return seconds;
+        return kCombRange + (seconds - kCombRange) / static_cast<float>(stage + 1);
+      }
+
     private:
       struct Biquad {
         float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f, z1 = 0.0f, z2 = 0.0f;
@@ -69,22 +79,63 @@ namespace vital {
         void setAllpass(float frequency, float q, float sample_rate);
       };
 
+      // A delay line whose time can change without pitch-bending sweeps. Small moves (a knob being dragged, an LFO)
+      // glide like a tape delay; a jump to a very different time crossfades between the old and new tap instead.
+      struct DelayParams {
+        float glide;        // one-pole coefficient per sample for gliding
+        float max_rate;     // samples of delay change per sample while gliding
+        float jump;         // moves larger than this (samples) crossfade
+        float fade_step;    // crossfade progress per sample
+      };
+
       struct DelayLine {
         std::vector<float> buffer;
         int position = 0;
-        void resize(int samples) { buffer.assign(samples, 0.0f); position = 0; }
-        void clear() { std::fill(buffer.begin(), buffer.end(), 0.0f); position = 0; }
-        float tick(float x, float delay_samples) {
+        float delay = 0.0f, old_delay = 0.0f, fade = 1.0f;
+        bool primed = false;
+
+        void resize(int samples) { buffer.assign(samples, 0.0f); position = 0; primed = false; fade = 1.0f; }
+        void clear() { std::fill(buffer.begin(), buffer.end(), 0.0f); position = 0; primed = false; fade = 1.0f; }
+
+        float read(float delay_samples) const {
           const int size = static_cast<int>(buffer.size());
           delay_samples = std::min(std::max(delay_samples, 0.0f), static_cast<float>(size - 2));
-          buffer[position] = x;
           // Integer and fractional delay are split first, so the read index can never round up to the buffer size.
           const int whole = static_cast<int>(delay_samples);
           const float frac = delay_samples - static_cast<float>(whole);
           int i0 = position - whole;
           if (i0 < 0) i0 += size;
           int i1 = i0 == 0 ? size - 1 : i0 - 1;
-          float out = buffer[i0] + (buffer[i1] - buffer[i0]) * frac;
+          return buffer[i0] + (buffer[i1] - buffer[i0]) * frac;
+        }
+
+        float tick(float x, float target, const DelayParams& p) {
+          const int size = static_cast<int>(buffer.size());
+          buffer[position] = x;
+          if (!primed) {
+            delay = target;
+            primed = true;
+          }
+          float out;
+          if (fade < 1.0f) {
+            fade = std::min(fade + p.fade_step, 1.0f);
+            float a = read(old_delay), b = read(delay);
+            out = a + (b - a) * fade;
+          }
+          else {
+            float diff = target - delay;
+            if (std::fabs(diff) > p.jump) {
+              old_delay = delay;
+              delay = target;
+              fade = p.fade_step;
+              float a = read(old_delay), b = read(delay);
+              out = a + (b - a) * fade;
+            }
+            else {
+              delay += std::min(std::max(diff * p.glide, -p.max_rate), p.max_rate);
+              out = read(delay);
+            }
+          }
           if (++position == size) position = 0;
           return out;
         }
@@ -95,7 +146,8 @@ namespace vital {
         DelayLine wet, dry;
         Biquad allpass[kNumAllpass];
         FreqShifter::Hilbert hilbert;
-        float tick(float x, float wet_delay, float dry_delay, float shift_amount, float cosine, float sine);
+        float tick(float x, float wet_delay, float dry_delay, const DelayParams& delay_params, float shift_amount,
+                   float cosine, float sine);
         void clear();
       };
 
@@ -112,7 +164,6 @@ namespace vital {
         std::vector<Stage> stages;
         float pre_power = 0.0f, post_power = 0.0f, post_fast = 0.0f, gain = 1.0f;
         float dc_x = 0.0f, dc_y = 0.0f;   // DC blocker on the processed band
-        float wet_delay = 0.0f, dry_delay = 0.0f;
       };
 
       void allocate(int sample_rate);

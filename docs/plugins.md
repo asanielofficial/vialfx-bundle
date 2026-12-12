@@ -100,8 +100,13 @@ spectrum, so the sound keeps sweeping without an LFO. It is modeled on Wasaka0's
 [Ultracomb](https://github.com/Wasaka0/ultracomb) plugin (GPL-3.0); this is a separate implementation with the same
 controls and ranges.
 
-- **Flanging** (0 to 2.5 s): delay of the wet path. Short values (about 1 to 20 ms) give the comb.
-- **Chaos** (0 to 2.5 s): delay of the dry path, which detunes the comb against the wet path.
+- **Flanging** (0 to 2.5 s): delay of the wet path. The knob is weighted towards short times: roughly the first third of
+  its travel covers 0 to 20 ms, where the comb is, and long echoes sit at the far end.
+- **Chaos** (0 to 2.5 s): delay of the dry path, which detunes the comb against the wet path. Same scale as Flanging.
+- Both delays move without pitch glides: small moves (dragging a knob, an LFO) glide like a tape delay, and a big jump
+  crossfades to the new time in about 25 ms. In stacked stages, comb-range times (up to 30 ms) are the same in every
+  stage, so stacking deepens the same notches. The part of a delay beyond 30 ms gets shorter in each later stage, so
+  long delays make a handful of echoes and not a dense cloud.
 - **Phasing:** one control for the phaser. Raising it lowers the all-pass centre frequency and widens it (nine notches).
   At 0 the phaser does nothing.
 - **Speed** (-30 to +30 Hz): frequency shift of the wet path. This is what moves the notches. At 0 the pattern stands still.

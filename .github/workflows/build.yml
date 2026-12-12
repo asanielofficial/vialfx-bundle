@@ -100,6 +100,9 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX" \
             build/vialfx_host_test_artefacts/Release/vialfx_host_test \
             "build/plugins/Ultracomb_artefacts/Release/VST3/Vial Ultracomb.vst3" --ultracomb-stress
+          xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX" \
+            build/vialfx_host_test_artefacts/Release/vialfx_host_test \
+            "build/plugins/Ultracomb_artefacts/Release/VST3/Vial Ultracomb.vst3" --ultracomb-jump
 
       - name: LV2 checks (discovery, instantiate, process audio)
         run: |

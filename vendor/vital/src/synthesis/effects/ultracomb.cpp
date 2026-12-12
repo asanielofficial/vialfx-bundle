@@ -11,6 +11,7 @@ namespace vital {
     constexpr float kUcButterworthQ = 0.70710678f;
     constexpr float kUcShiftFadeSeconds = 0.05f;
     constexpr float kUcPowerWindowSeconds = 0.3f;     // gain compensation measures over about 300 ms: it levels, it does not pump
+    constexpr float kUcMaxDelayRate = 0.25f;        // samples of delay change per sample
     constexpr int kUcHilbertQuality = 1;              // 12 poles
   }
 
@@ -115,7 +116,8 @@ namespace vital {
       channel.crossover.reset();
       for (Stage& stage : channel.stages)
         stage.clear();
-      channel.pre_power = channel.post_power = 0.0f;
+      channel.pre_power = channel.post_power = channel.post_fast = 0.0f;
+      channel.dc_x = channel.dc_y = 0.0f;
       channel.gain = 1.0f;
     }
     for (bool& active : stage_active_)
@@ -203,7 +205,10 @@ namespace vital {
     const float sample_smooth = 1.0f - std::exp(-1.0f / (0.02f * sample_rate));
     const float fade_step = 1.0f / (kUcShiftFadeSeconds * sample_rate);
     const float power_smooth = 1.0f - std::exp(-1.0f / (kUcPowerWindowSeconds * sample_rate));
-    const float gain_smooth = 1.0f - std::exp(-1.0f / (0.08f * sample_rate));
+    const float gain_up = 1.0f - std::exp(-1.0f / (0.25f * sample_rate));
+    const float gain_down = 1.0f - std::exp(-1.0f / (0.004f * sample_rate));
+    const float fast_smooth = 1.0f - std::exp(-1.0f / (0.012f * sample_rate));
+    const float kUcDcCoef = 1.0f - 2.0f * kUcPi * 8.0f / sample_rate;   // DC blocker corner at 8 Hz
     const bool shift_on = std::fabs(target_shift) > 1.0e-3f;
 
     for (int i = 0; i < num_samples; ++i) {
@@ -233,8 +238,10 @@ namespace vital {
       float result[2];
       for (int c = 0; c < 2; ++c) {
         Channel& channel = channels_[c];
-        channel.wet_delay += (target_wet_delay - channel.wet_delay) * sample_smooth;
-        channel.dry_delay += (target_dry_delay - channel.dry_delay) * sample_smooth;
+        // Delay times glide like a tape delay: smoothed, and never faster than a quarter of a sample per sample
+        // (a pitch bend of at most 25%), so a sudden jump to a long delay cannot sweep the read position wildly.
+        channel.wet_delay += clampf((target_wet_delay - channel.wet_delay) * sample_smooth, -kUcMaxDelayRate, kUcMaxDelayRate);
+        channel.dry_delay += clampf((target_dry_delay - channel.dry_delay) * sample_smooth, -kUcMaxDelayRate, kUcMaxDelayRate);
 
         float lo, mid, hi;
         channel.crossover.split(audio_in[i][c], lo, mid, hi);
@@ -245,12 +252,27 @@ namespace vital {
           wet = (s < full) ? out : wet + (out - wet) * fraction;
         }
 
-        // Automatic gain compensation: the wet band is brought back to the level of the band that went in.
+        // DC blocker on the processed band: shifting low notes down (or several shifted stages in a row) can land
+        // content at 0 Hz, which would otherwise be sent on as a constant offset.
+        {
+          float y = wet - channel.dc_x + kUcDcCoef * channel.dc_y;
+          channel.dc_x = wet;
+          channel.dc_y = y;
+          wet = y;
+        }
+
+        // Automatic gain compensation: the processed band is brought back to the level of the band that went in.
+        // The level is measured slowly (so beating does not make it pump), but a rise in the processed level is seen
+        // at once, and the gain comes down fast and goes up slowly, so a signal that returns after a silent stretch of
+        // delay does not come back boosted.
         channel.pre_power += (mid * mid - channel.pre_power) * power_smooth;
         channel.post_power += (wet * wet - channel.post_power) * power_smooth;
-        float target_gain = std::sqrt((channel.pre_power + 1.0e-9f) / (channel.post_power + 1.0e-9f));
+        channel.post_fast += (wet * wet - channel.post_fast) * fast_smooth;
+        // (the fast reading only counts when it is clearly above the slow one, so ripple does not bias the gain)
+        float post_measure = channel.post_fast > 1.5f * channel.post_power ? channel.post_fast : channel.post_power;
+        float target_gain = std::sqrt((channel.pre_power + 1.0e-9f) / (post_measure + 1.0e-9f));
         target_gain = clampf(target_gain, 0.25f, 4.0f);
-        channel.gain += (target_gain - channel.gain) * gain_smooth;
+        channel.gain += (target_gain - channel.gain) * (target_gain < channel.gain ? gain_down : gain_up);
         wet *= channel.gain;
 
         result[c] = mid + (wet - mid) * strength_ + lo + hi;

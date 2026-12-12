@@ -32,6 +32,7 @@ int main(int argc, char** argv) {
   const bool tremolo_test = argc > 2 && String(argv[2]) == "--tremolo";   // tremolo: depth, rate, A+B sum, bounded
   const bool ultracomb_test = argc > 2 && String(argv[2]) == "--ultracomb";   // ultracomb: transparent default, comb, shift, crossover, bounded
   const bool ucstress_test = argc > 2 && String(argv[2]) == "--ultracomb-stress";
+  const bool ucjump_test = argc > 2 && String(argv[2]) == "--ultracomb-jump";
   const bool morph_test = argc > 2 && String(argv[2]) == "--morph";   // morph: every spectral/warp mode finite + audible, latency
   const bool resonator_test = argc > 2 && String(argv[2]) == "--resonator";   // resonator: pitch, MIDI note, MPE bend, polyphony
   const bool modes_test = argc > 2 && String(argv[2]) == "--modes";   // new filter models / distortion types: finite + audible
@@ -832,10 +833,54 @@ int main(int argc, char** argv) {
             }
           }
           double dc = n ? sum / n : 0;
-          bool ok = finite && std::fabs(dc) < 0.02 && maxabs < 4.0 && maxjump < 1.5;
+          bool ok = finite && std::fabs(dc) < 0.02 && maxabs < 1.0 && maxjump < 0.8;   // the input peaks at 0.4
           if (!ok) ++bad;
           std::printf("%s rate %6.0f block %4d  %-11s dc %+.4f peak %.3f maxjump %.3f %s\n", ok ? "ok:  " : "FAIL:", rate, block, c.name, dc, maxabs, maxjump, finite ? "" : "NONFINITE");
         }
+    return bad ? 1 : 0;
+  }
+
+  if (ucjump_test) {
+    auto find = [&](const char* name) -> AudioProcessorParameter* {
+      for (auto* p : params) if (p->getName(64).equalsIgnoreCase(name)) return p;
+      return nullptr;
+    };
+    const char* names[] = { "Ultracomb Flanging", "Ultracomb Chaos", "Ultracomb Phasing", "Ultracomb Speed", "Ultracomb Multiplier",
+                            "Ultracomb Strength", "Ultracomb Low Cut", "Ultracomb High Cut" };
+    const double rate = 48000.0; const int block = 256;
+    int bad = 0;
+    for (const char* name : names) {
+      for (int dir = 0; dir < 2; ++dir) {
+        plugin->setPlayConfigDetails(2, 2, rate, block); plugin->prepareToPlay(rate, block);
+        // a typical working setting
+        find("Ultracomb Flanging")->setValue(0.05f); find("Ultracomb Chaos")->setValue(0.0f); find("Ultracomb Phasing")->setValue(0.4f);
+        find("Ultracomb Speed")->setValue(0.58f); find("Ultracomb Multiplier")->setValue(0.3f); find("Ultracomb Strength")->setValue(1.0f);
+        find("Ultracomb Low Cut")->setValue(0.0f); find("Ultracomb High Cut")->setValue(1.0f);
+        plugin->reset();
+        auto* target = find(name); const float from = dir ? 1.0f : 0.0f, to = dir ? 0.0f : 1.0f;
+        MidiBuffer midi; AudioBuffer<float> buf(2, block); double ph = 0, ph2 = 0, avg = 0, maxdc = 0, peak = 0; int n = 0; bool break_after = false;
+        const int total = (int) (rate * 6 / block); const int jump_at = (int) (rate * 2 / block);
+        target->setValue(from);
+        for (int b = 0; b < total; ++b) {
+          if (b == jump_at) target->setValue(to);
+          for (int i = 0; i < block; ++i) {
+            float v = 0.25f * (float) std::sin(ph) + 0.2f * (float) std::sin(ph2); ph += 2 * MathConstants<double>::pi * 220.0 / rate; ph2 += 2 * MathConstants<double>::pi * 55.0 / rate;
+            buf.setSample(0, i, v); buf.setSample(1, i, v);
+          }
+          plugin->processBlock(buf, midi);
+          for (int i = 0; i < block && !break_after; ++i) {
+            double y = buf.getSample(0, i);
+            avg += (y - avg) * (1.0 - std::exp(-1.0 / (0.05 * rate)));   // 50 ms average: the DC a speaker would see
+            if (b > jump_at) { maxdc = std::max(maxdc, std::fabs(avg)); peak = std::max(peak, std::fabs(y)); }
+            if (b > jump_at && std::fabs(y) > 1.0 && getenv("UC_DEBUG")) { std::printf("   [%s %s] |y|=%.2f at %.3f s after jump\n", name, dir ? "1->0" : "0->1", std::fabs(y), (b - jump_at) * block / rate); getenv("UC_DEBUG"); break_after = true; }
+          }
+        }
+        bool ok = maxdc < 0.03;
+        if (!ok) ++bad;
+        std::printf("%s %-22s %s  max dc %.4f  peak %.3f  final dc %.4f\n", ok ? "ok:  " : "FAIL:", name, dir ? "1->0" : "0->1", maxdc, peak, avg);
+        (void) n;
+      }
+    }
     return bad ? 1 : 0;
   }
 

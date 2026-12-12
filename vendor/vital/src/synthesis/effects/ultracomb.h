@@ -78,12 +78,12 @@ namespace vital {
           const int size = static_cast<int>(buffer.size());
           delay_samples = std::min(std::max(delay_samples, 0.0f), static_cast<float>(size - 2));
           buffer[position] = x;
-          float read = static_cast<float>(position) - delay_samples;
-          if (read < 0.0f) read += static_cast<float>(size);
-          int i0 = static_cast<int>(read);
-          if (i0 >= size) i0 -= size;
-          int i1 = i0 + 1 == size ? 0 : i0 + 1;
-          float frac = read - static_cast<float>(i0);
+          // Integer and fractional delay are split first, so the read index can never round up to the buffer size.
+          const int whole = static_cast<int>(delay_samples);
+          const float frac = delay_samples - static_cast<float>(whole);
+          int i0 = position - whole;
+          if (i0 < 0) i0 += size;
+          int i1 = i0 == 0 ? size - 1 : i0 - 1;
           float out = buffer[i0] + (buffer[i1] - buffer[i0]) * frac;
           if (++position == size) position = 0;
           return out;
@@ -110,7 +110,8 @@ namespace vital {
       struct Channel {
         Crossover crossover;
         std::vector<Stage> stages;
-        float pre_power = 0.0f, post_power = 0.0f, gain = 1.0f;
+        float pre_power = 0.0f, post_power = 0.0f, post_fast = 0.0f, gain = 1.0f;
+        float dc_x = 0.0f, dc_y = 0.0f;   // DC blocker on the processed band
         float wet_delay = 0.0f, dry_delay = 0.0f;
       };
 

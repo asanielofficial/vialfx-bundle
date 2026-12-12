@@ -19,5 +19,8 @@ The original source-code publication states these conditions, which this project
 
 ## Third-party code
 
+`Vial Ultracomb` is modeled on the [Ultracomb](https://github.com/Wasaka0/ultracomb) plugin by Wasaka0 (GPL-3.0) and on
+the effect chain described by the artist Au5. It is a new implementation and shares no code with it.
+
 `vendor/vital` contains the source files from the original synthesizer project that the plugins are built from (see
 `vendor/vital/UPSTREAM.txt` for the exact commit), including its modified JUCE 6.0.5 modules, under their own licenses.

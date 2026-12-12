@@ -1,9 +1,9 @@
 # VialFX-Bundle
 
-VialFX-Bundle is a set of sixteen audio effect plugins, each one a module from the effects tab of the open-source
+VialFX-Bundle is a set of seventeen audio effect plugins, each one a module from the effects tab of the open-source
 synthesizer [Vital](https://github.com/mtytel/vital) (and a few new ones in the same style), as its own plugin in
 its own window: **Vial Chorus, Compressor, Delay, Distortion, EQ, Filter, Flanger, Phaser, Reverb, Pitch Shifter,
-Utility, Freq Shifter, Vibrato, Tremolo, Morph and Resonator.** It is built from GPLv3 source code (see
+Utility, Freq Shifter, Vibrato, Tremolo, Morph, Resonator and Ultracomb.** It is built from GPLv3 source code (see
 [License](#license) for the origin of the code) and shares its look, skins and presets with the main
 [VialFX](https://github.com/asanielofficial/vialfx) plugin.
 
@@ -37,12 +37,12 @@ Version 1.3 also has installers; from 1.4 on, VialLauncher replaces them.
 
 ## Highlights
 
-- **Sixteen separate plugins** instead of one rack: load only what a track needs, in any order, in any host.
+- **Seventeen separate plugins** instead of one rack: load only what a track needs, in any order, in any host.
 - **Vital's own DSP and look**: each effect is the module from Vital's effects tab, with its animated displays, tempo
   sync and keytracking (Filter follows incoming MIDI notes).
 - **New effects in the same style:** Pitch Shifter (four engines with formant control), Utility, Freq Shifter, Vibrato,
   Tremolo, Morph (spectral and warp modes with drawn curves and wavetables) and Resonator (a tuned resonator with
-  MIDI, MPE and microtonal tuning).
+  MIDI, MPE and microtonal tuning) and Ultracomb (flanger, phaser and frequency shifter in series with moving notches).
 - **Skins:** `.vialskin` files, a full **Skin Editor** with bins, glow, gradients and bevels, and **Sync all** to
   restyle every plugin at once.
 - **Resizable windows** with locked proportions, a preset browser, a built-in volume slider and level meter.
@@ -60,6 +60,7 @@ Version 1.3 also has installers; from 1.4 on, VialLauncher replaces them.
 | <img src="docs/images/utility.png" alt="Vial Utility" width="100%"><br>**Vial Utility** | <img src="docs/images/freq-shifter.png" alt="Vial Freq Shifter" width="100%"><br>**Vial Freq Shifter** |
 | <img src="docs/images/vibrato.png" alt="Vial Vibrato" width="100%"><br>**Vial Vibrato** | <img src="docs/images/tremolo.png" alt="Vial Tremolo" width="100%"><br>**Vial Tremolo** |
 | <img src="docs/images/morph.png" alt="Vial Morph" width="100%"><br>**Vial Morph** | <img src="docs/images/resonator.png" alt="Vial Resonator" width="100%"><br>**Vial Resonator** |
+| <img src="docs/images/ultracomb.png" alt="Vial Ultracomb" width="100%"><br>**Vial Ultracomb** | |
 
 | Plugin | What it is |
 |---|---|
@@ -79,6 +80,7 @@ Version 1.3 also has installers; from 1.4 on, VialLauncher replaces them.
 | **Vial Tremolo** | Two tremolo voices with rate, amount and sync |
 | **Vial Morph** | Spectral morph and distortion warp with drawn curves and wavetables |
 | **Vial Resonator** | Tuned resonator (Comb, Modal, String, Formant) with MIDI, MPE and Scala tuning |
+| **Vial Ultracomb** | Stacked flanger, phaser and frequency shifter whose notches keep sliding across the spectrum |
 
 Every plugin has the same window layout (top bar with spectrum, preset browser, volume and level meter, settings cog; the effect below). Full descriptions, the Morph and Resonator guides, the settings page and presets are in [docs/plugins.md](docs/plugins.md).
 

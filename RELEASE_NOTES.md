@@ -5,6 +5,10 @@ synthesizer Vital and a few new ones in the same style. VST3, CLAP and LV2 for W
 
 ## Unreleased
 
+- **New: Vial Ultracomb.** A flanger, a phaser and a frequency shifter in series, stacked up to eight times, with a
+  crossover so only the middle band is processed and automatic gain compensation. Controls: Flanging, Chaos, Phasing,
+  Speed, Multiplier, Strength, Low Cut and High Cut, with a live response display. VST3, CLAP and LV2 (and AU on macOS).
+
 - **Vial Morph:** the Random Amplitudes dice is a 0/1 switch that scrambles the seed on every flip, and there is a new automatable **Morph Random Seed** parameter (0 to 999). The editor's dice click writes the new seed into that parameter.
 
 ## What's new in 1.4.1

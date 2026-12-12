@@ -30,6 +30,7 @@ int main(int argc, char** argv) {
   const bool shifter_test = argc > 2 && String(argv[2]) == "--shifter";   // freq shifter: sideband, units, stereo, feedback
   const bool vibrato_test = argc > 2 && String(argv[2]) == "--vibrato";   // vibrato: depth, rate, sum of A+B, bounded
   const bool tremolo_test = argc > 2 && String(argv[2]) == "--tremolo";   // tremolo: depth, rate, A+B sum, bounded
+  const bool ultracomb_test = argc > 2 && String(argv[2]) == "--ultracomb";   // ultracomb: transparent default, comb, shift, crossover, bounded
   const bool morph_test = argc > 2 && String(argv[2]) == "--morph";   // morph: every spectral/warp mode finite + audible, latency
   const bool resonator_test = argc > 2 && String(argv[2]) == "--resonator";   // resonator: pitch, MIDI note, MPE bend, polyphony
   const bool modes_test = argc > 2 && String(argv[2]) == "--modes";   // new filter models / distortion types: finite + audible
@@ -72,6 +73,16 @@ int main(int argc, char** argv) {
     for (auto* p : params) std::printf("      param %-40s = %.4f  (%s)\n", p->getName(64).toRawUTF8(), p->getValue(), p->getText(p->getValue(), 32).toRawUTF8());
 
   if (editor_only) {
+    // "--set Name=0.5;Other=0.2" (normalized host values) sets parameters before the editor opens, for screenshots.
+    for (int k = 3; k + 1 < argc; ++k) {
+      if (String(argv[k]) != "--set") continue;
+      StringArray items = StringArray::fromTokens(String(argv[k + 1]), ";", "");
+      for (auto& item : items) {
+        String name = item.upToFirstOccurrenceOf("=", false, false).trim();
+        for (auto* p : params)
+          if (p->getName(64).equalsIgnoreCase(name)) p->setValue(item.fromFirstOccurrenceOf("=", false, false).getFloatValue());
+      }
+    }
     std::unique_ptr<AudioProcessorEditor> editor(plugin->createEditor());
     if (!editor) { std::printf("FAIL: no editor\n"); return 1; }
     std::printf("editor size %d x %d\n", editor->getWidth(), editor->getHeight());
@@ -779,6 +790,144 @@ int main(int argc, char** argv) {
           CHECK(distance(flipped, flipped_back) > 0.2, "flipping the dice back scrambles again");
         }
       }
+    }
+    std::printf(failures ? "\n%d FAILURE(S)\n" : "\nALL CHECKS PASSED\n", failures);
+    return failures ? 1 : 0;
+  }
+
+  if (ultracomb_test) {
+    auto find = [&](const char* name) -> AudioProcessorParameter* {
+      for (auto* p : params) if (p->getName(64).equalsIgnoreCase(name)) return p;
+      return nullptr;
+    };
+    auto *strength = find("Ultracomb Strength"), *phasing = find("Ultracomb Phasing"), *flanging = find("Ultracomb Flanging"),
+         *chaos = find("Ultracomb Chaos"), *speed = find("Ultracomb Speed"), *multiplier = find("Ultracomb Multiplier"),
+         *low_cut = find("Ultracomb Low Cut"), *high_cut = find("Ultracomb High Cut");
+    bool all = strength && phasing && flanging && chaos && speed && multiplier && low_cut && high_cut;
+    CHECK(all, "ultracomb parameters found");
+    if (!all) return 1;
+    const int block = 512;
+    plugin->setPlayConfigDetails(2, 2, 48000.0, block);
+    plugin->prepareToPlay(48000.0, block);
+    const double kVol = 0.5012, in_amp = 0.4 * kVol;
+    auto hz = [](double f) { return (float) ((std::log2(f) - 4.906891) / (14.425215 - 4.906891)); };
+    auto reset = [&]() {
+      strength->setValue(1.0f); phasing->setValue(0.0f); flanging->setValue(0.0f); chaos->setValue(0.0f);
+      speed->setValue(0.5f); multiplier->setValue(0.0f); low_cut->setValue(0.0f); high_cut->setValue(1.0f);
+    };
+    auto play = [&](double freq, int blocks, bool noise = false) {
+      plugin->reset();
+      std::vector<float> out; MidiBuffer midi; AudioBuffer<float> buf(2, block);
+      double ph = 0; Random rnd(7);
+      for (int b = 0; b < blocks; ++b) {
+        for (int i = 0; i < block; ++i) {
+          float v = noise ? 0.3f * (rnd.nextFloat() * 2.0f - 1.0f) : 0.4f * (float) std::sin(ph);
+          ph += 2 * MathConstants<double>::pi * freq / 48000.0;
+          buf.setSample(0, i, v); buf.setSample(1, i, v);
+        }
+        plugin->processBlock(buf, midi);
+        if (b >= blocks - 100) for (int i = 0; i < block; ++i) out.push_back(buf.getSample(0, i));
+      }
+      return out;
+    };
+    auto amp = [](const std::vector<float>& v, double f) {
+      std::complex<double> a = 0; double w = 0; const int n = (int) v.size();
+      for (int i = 0; i < n; ++i) {
+        double h = 0.5 - 0.5 * std::cos(2 * MathConstants<double>::pi * i / n);
+        a += h * v[i] * std::polar(1.0, -2 * MathConstants<double>::pi * f * i / 48000.0); w += h;
+      }
+      return 2.0 * std::abs(a) / w;
+    };
+    auto finite_bounded = [](const std::vector<float>& v, float limit) {
+      for (float x : v) if (!std::isfinite(x) || std::fabs(x) > limit) return false;
+      return true;
+    };
+
+    reset();
+    auto a = play(1000, 160);
+    std::printf("      defaults: 1 kHz amplitude %.4f (expect %.4f)\n", amp(a, 1000), in_amp);
+    CHECK(std::abs(amp(a, 1000) / in_amp - 1.0) < 0.05, "default settings pass the signal through");
+
+    // Flanging 1 ms: comb with the first notch at 500 Hz, a peak at 1 kHz.
+    reset(); flanging->setValue(0.02f);
+    auto notch = play(500, 160), peak = play(1000, 160);
+    std::printf("      flanging 1 ms: 500 Hz %.4f, 1 kHz %.4f\n", amp(notch, 500) / in_amp, amp(peak, 1000) / in_amp);
+    CHECK(amp(notch, 500) / in_amp < 0.2 && amp(peak, 1000) / in_amp > 0.8, "flanging makes a comb (notch at 500 Hz)");
+
+    // Strength 0 bypasses the effect.
+    strength->setValue(0.0f);
+    auto dry = play(500, 160);
+    CHECK(std::abs(amp(dry, 500) / in_amp - 1.0) < 0.05, "strength 0 is dry");
+
+    // A low cut above the notch leaves the 500 Hz band untouched.
+    strength->setValue(1.0f); low_cut->setValue(hz(2000.0));
+    auto split = play(500, 160);
+    std::printf("      low cut 2 kHz: 500 Hz %.4f\n", amp(split, 500) / in_amp);
+    CHECK(std::abs(amp(split, 500) / in_amp - 1.0) < 0.1, "bands outside the crossover pass unprocessed");
+
+    // Frequency shift: +20 Hz moves the wet path up, the dry path stays; mixing both gives two lines.
+    reset(); speed->setValue((float) ((20.0 + 30.0) / 60.0));
+    auto sh = play(1000, 260);
+    double d0 = amp(sh, 1000), d1 = amp(sh, 1020), d2 = amp(sh, 980);
+    std::printf("      speed +20 Hz: 1000 %.3f, 1020 %.3f, 980 %.3f\n", d0 / in_amp, d1 / in_amp, d2 / in_amp);
+    CHECK(d0 > 0.3 * in_amp && d1 > 0.3 * in_amp && d2 < 0.1 * in_amp, "speed shifts the wet path up (sideband at +20 Hz only)");
+    speed->setValue((float) ((-20.0 + 30.0) / 60.0));
+    auto sd = play(1000, 260);
+    std::printf("      speed -20 Hz: 980 %.3f, 1020 %.3f\n", amp(sd, 980) / in_amp, amp(sd, 1020) / in_amp);
+    CHECK(amp(sd, 980) > 0.3 * in_amp && amp(sd, 1020) < 0.1 * in_amp, "negative speed shifts down");
+
+    // Multiplier stacks the comb. Two tones (750 Hz at half a notch, 1 kHz at a peak) keep the gain compensation out of
+    // the ratio: one stage gives |cos(pi*750*1ms)| = 0.707, two stages 0.5, a fractional multiplier in between.
+    auto two_tone = [&](int blocks) {
+      plugin->reset();
+      std::vector<float> out; MidiBuffer midi; AudioBuffer<float> buf(2, block);
+      double p1 = 0, p2 = 0;
+      for (int b = 0; b < blocks; ++b) {
+        for (int i = 0; i < block; ++i) {
+          float v = 0.2f * (float) std::sin(p1) + 0.2f * (float) std::sin(p2);
+          p1 += 2 * MathConstants<double>::pi * 750.0 / 48000.0; p2 += 2 * MathConstants<double>::pi * 1000.0 / 48000.0;
+          buf.setSample(0, i, v); buf.setSample(1, i, v);
+        }
+        plugin->processBlock(buf, midi);
+        if (b >= blocks - 100) for (int i = 0; i < block; ++i) out.push_back(buf.getSample(0, i));
+      }
+      return out;
+    };
+    reset(); flanging->setValue(0.02f);
+    auto m1 = two_tone(200);
+    multiplier->setValue(1.0f / 7.0f);
+    auto m2 = two_tone(200);
+    multiplier->setValue(0.5f / 7.0f);
+    auto m15 = two_tone(200);
+    double r1 = amp(m1, 750) / amp(m1, 1000), r2 = amp(m2, 750) / amp(m2, 1000), r15 = amp(m15, 750) / amp(m15, 1000);
+    std::printf("      750/1000 Hz ratio: multiplier 1 %.3f (expect 0.707), 2 %.3f (expect 0.5), 1.5 %.3f (in between)\n", r1, r2, r15);
+    CHECK(std::abs(r1 - 0.707) < 0.06 && std::abs(r2 - 0.5) < 0.06, "multiplier stacks the comb stages");
+    CHECK(r15 < r1 && r15 > r2, "a fractional multiplier blends the extra stage in");
+
+    // Phasing adds all-pass notches (no change in level at defaults, changes the response when raised).
+    reset(); phasing->setValue(0.5f); flanging->setValue(0.02f);
+    auto ph = play(1000, 160, true);
+    CHECK(finite_bounded(ph, 4.0f), "phasing output is finite");
+
+    // Everything at the extremes stays finite and bounded.
+    reset(); strength->setValue(1.0f); phasing->setValue(1.0f); flanging->setValue(1.0f); chaos->setValue(1.0f);
+    speed->setValue(1.0f); multiplier->setValue(1.0f);
+    auto worst = play(0, 300, true);
+    std::printf("      extremes: peak %.3f\n", *std::max_element(worst.begin(), worst.end()));
+    CHECK(finite_bounded(worst, 8.0f), "extreme settings stay finite and bounded");
+
+    // Automation sweep does not blow up.
+    reset(); flanging->setValue(0.05f); multiplier->setValue(0.5f);
+    {
+      plugin->reset(); MidiBuffer midi; AudioBuffer<float> buf(2, block); Random rnd(3); bool ok = true;
+      for (int b = 0; b < 400; ++b) {
+        phasing->setValue(0.5f + 0.5f * std::sin(b * 0.1f)); speed->setValue(0.5f + 0.5f * std::sin(b * 0.07f));
+        multiplier->setValue(0.5f + 0.5f * std::sin(b * 0.05f)); flanging->setValue(0.1f + 0.09f * std::sin(b * 0.13f));
+        for (int i = 0; i < block; ++i) { float v = 0.3f * (rnd.nextFloat() * 2.0f - 1.0f); buf.setSample(0, i, v); buf.setSample(1, i, v); }
+        plugin->processBlock(buf, midi);
+        for (int i = 0; i < block; ++i) if (!std::isfinite(buf.getSample(0, i)) || std::fabs(buf.getSample(0, i)) > 8.0f) ok = false;
+      }
+      CHECK(ok, "parameter sweeps stay finite and bounded");
     }
     std::printf(failures ? "\n%d FAILURE(S)\n" : "\nALL CHECKS PASSED\n", failures);
     return failures ? 1 : 0;

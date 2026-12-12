@@ -61,6 +61,7 @@ class Skin {
       kTremolo,
       kMorph,
       kResonator,
+      kUltracomb,
       kModulationDragDrop,
       kModulationMatrix,
       kPresetBrowser,

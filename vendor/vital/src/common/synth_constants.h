@@ -118,6 +118,7 @@ namespace vital {
       kTremolo,
       kMorph,
       kResonator,
+      kUltracomb,
       kNumEffects
     };
 

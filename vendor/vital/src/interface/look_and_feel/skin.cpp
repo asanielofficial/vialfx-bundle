@@ -58,6 +58,7 @@ namespace {
     "Tremolo",
     "Morph",
     "Resonator",
+    "Ultracomb",
     "Modulation Drag Drop",
     "Modulation Matrix",
     "Preset Browser",
@@ -714,6 +715,7 @@ namespace {
       { "Tremolo", Skin::kTremolo },
       { "Morph", Skin::kMorph },
       { "Resonator", Skin::kResonator },
+      { "Ultracomb", Skin::kUltracomb },
     };
     return modules;
   }

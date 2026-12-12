@@ -135,7 +135,7 @@ function(vitalfx_add_plugin)
     foreach(pair Chorus:ChorusPlugin Compressor:CompressorPlugin Delay:DelayPlugin Distortion:DistortionPlugin
                  EQ:EQPlugin Filter:FilterPlugin Flanger:FlangerPlugin Phaser:PhaserPlugin Reverb:ReverbPlugin
                  PitchShifter:PitchPlugin FreqShifter:SpectralPlugin Vibrato:ModulatorPlugin Tremolo:ModulatorPlugin
-                 Morph:WaveshaperPlugin Resonator:FilterPlugin)
+                 Morph:WaveshaperPlugin Resonator:FilterPlugin Ultracomb:FlangerPlugin)
       string(REPLACE ":" ";" kv ${pair})
       list(GET kv 0 k)
       list(GET kv 1 v)
@@ -195,3 +195,4 @@ vitalfx_add_plugin(NAME Vibrato     EFFECT 12 CODE VfVb)
 vitalfx_add_plugin(NAME Tremolo     EFFECT 13 CODE VfTm)
 vitalfx_add_plugin(NAME Morph       EFFECT 14 CODE VfMp)
 vitalfx_add_plugin(NAME Resonator   EFFECT 15 CODE VfRs WANTS_MIDI TRUE MIDI_CC TRUE)
+vitalfx_add_plugin(NAME Ultracomb   EFFECT 16 CODE VfUc)

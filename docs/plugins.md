@@ -25,6 +25,7 @@ proportions locked.
 | **Vial Tremolo** | Two tremolo voices (A and B) with rate, amount, sync and unit selectors |
 | **Vial Morph** | The spectral morph and distortion warp of the main VialFX plugin as an effect |
 | **Vial Resonator** | A tuned resonator (Comb, Modal, String, Formant) that follows MIDI notes and MPE |
+| **Vial Ultracomb** | Flanger, phaser and frequency shifter stacked in series, with notches that keep sliding across the spectrum |
 
 ## Screenshots
 
@@ -88,6 +89,30 @@ The plugin windows at their default size, with the default skin.
 
 Plugins that react to MIDI notes (Vial Filter with Keytrack, Vial Resonator) need MIDI routed to them in your host;
 see [troubleshooting](troubleshooting.md#a-plugin-does-not-react-to-midi).
+
+## Vial Ultracomb
+
+![Vial Ultracomb](images/ultracomb.png)
+
+Ultracomb is the effect chain Au5 describes: a flanger, a phaser and a frequency shifter in series, stacked several
+times. The flanger makes a comb of notches, the phaser adds more, and the shifter makes every notch slide up or down the
+spectrum, so the sound keeps sweeping without an LFO. It is modeled on Wasaka0's
+[Ultracomb](https://github.com/Wasaka0/ultracomb) plugin (GPL-3.0); this is a separate implementation with the same
+controls and ranges.
+
+- **Flanging** (0 to 2.5 s): delay of the wet path. Short values (about 1 to 20 ms) give the comb.
+- **Chaos** (0 to 2.5 s): delay of the dry path, which detunes the comb against the wet path.
+- **Phasing:** one control for the phaser. Raising it lowers the all-pass centre frequency and widens it (nine notches).
+  At 0 the phaser does nothing.
+- **Speed** (-30 to +30 Hz): frequency shift of the wet path. This is what moves the notches. At 0 the pattern stands still.
+- **Multiplier** (1 to 8): how many times the chain runs in series. A fraction blends the last stage in.
+- **Strength:** dry/wet mix.
+- **Low Cut / High Cut:** only the band between them is processed; the bass and the air pass through unchanged.
+- The level of the processed band is matched to the input automatically.
+- The display shows the frequency response of the whole effect and scrolls (slowed down) when Speed is not 0.
+
+The default settings leave the sound unchanged. Try Flanging around 1 to 5 ms with a Speed of +2 to +10 Hz and a
+Multiplier of 3 or more. High Multiplier values with long delays use a lot of memory and CPU.
 
 ## Vial Resonator
 

@@ -8,7 +8,7 @@
 
 namespace vitalfx {
 
-enum class EffectKind { kChorus, kCompressor, kDelay, kDistortion, kEq, kFilter, kFlanger, kPhaser, kReverb, kPitchShifter, kUtility, kFreqShifter, kVibrato, kTremolo, kMorph, kResonator };
+enum class EffectKind { kChorus, kCompressor, kDelay, kDistortion, kEq, kFilter, kFlanger, kPhaser, kReverb, kPitchShifter, kUtility, kFreqShifter, kVibrato, kTremolo, kMorph, kResonator, kUltracomb };
 
 struct EffectInfo {
   EffectKind kind;
@@ -38,6 +38,7 @@ inline const EffectInfo& getEffectInfo(EffectKind kind) {
     { EffectKind::kTremolo, "Tremolo", "TREMOLO", "tremolo_", "tremolo_on", "Tremolo", false },
     { EffectKind::kMorph, "Morph", "MORPH", "morph_", "morph_on", "Morph", false },
     { EffectKind::kResonator, "Resonator", "RESONATOR", "resonator_", "resonator_on", "Resonator", true },
+    { EffectKind::kUltracomb, "Ultracomb", "ULTRACOMB", "ultracomb_", "ultracomb_on", "Ultracomb", false },
   };
   return kInfos[static_cast<int>(kind)];
 }

@@ -390,6 +390,24 @@ namespace vital {
       ValueDetails::kIndexed, false, "", "Resonator Tuning", strings::kResonatorTuningNames },
     { "resonator_mpe", 0x000000, 0.0, 1.0, 0.0, 0.0, 1.0,
       ValueDetails::kIndexed, false, "", "Resonator MPE", strings::kResonatorMpeNames },
+    { "ultracomb_on", 0x000000, 0.0, 1.0, 0.0, 0.0, 1.0,
+      ValueDetails::kIndexed, false, "", "Ultracomb Switch", strings::kOffOnNames },
+    { "ultracomb_strength", 0x000000, 0.0, 1.0, 1.0, 0.0, 100.0,
+      ValueDetails::kLinear, false, "%", "Ultracomb Strength", nullptr },
+    { "ultracomb_phasing", 0x000000, 0.0, 1.0, 0.0, 0.0, 100.0,
+      ValueDetails::kLinear, false, "%", "Ultracomb Phasing", nullptr },
+    { "ultracomb_flanging", 0x000000, 0.0, 1.0, 0.0, 0.0, 2500.0,
+      ValueDetails::kQuadratic, false, " ms", "Ultracomb Flanging", nullptr },
+    { "ultracomb_chaos", 0x000000, 0.0, 1.0, 0.0, 0.0, 2500.0,
+      ValueDetails::kQuadratic, false, " ms", "Ultracomb Chaos", nullptr },
+    { "ultracomb_speed", 0x000000, -30.0, 30.0, 0.0, 0.0, 1.0,
+      ValueDetails::kLinear, false, " Hz", "Ultracomb Speed", nullptr },
+    { "ultracomb_multiplier", 0x000000, 1.0, 8.0, 1.0, 0.0, 1.0,
+      ValueDetails::kLinear, false, " x", "Ultracomb Multiplier", nullptr },
+    { "ultracomb_low_cut", 0x000000, 4.906891, 14.425215, 4.906891, 0.0, 1.0,
+      ValueDetails::kExponential, false, " Hz", "Ultracomb Low Cut", nullptr },
+    { "ultracomb_high_cut", 0x000000, 4.906891, 14.425215, 14.425215, 0.0, 1.0,
+      ValueDetails::kExponential, false, " Hz", "Ultracomb High Cut", nullptr },
     { "utility_on", 0x000000, 0.0, 1.0, 0.0, 0.0, 1.0,
       ValueDetails::kIndexed, false, "", "Utility Switch", strings::kOffOnNames },
     { "utility_gain", 0x000000, -30.0, 30.0, 0.0, 0.0, 1.0,
@@ -860,7 +878,7 @@ namespace vital {
     // VialFX: the one effect in this plugin is on by default (so "Init Preset" keeps it running).
     {
       static const char* const kVialFxOn[] = { "chorus_on", "compressor_on", "delay_on", "distortion_on", "eq_on",
-                                               "filter_fx_on", "flanger_on", "phaser_on", "reverb_on", "pitch_shifter_on", "utility_on", "freq_shifter_on", "vibrato_on", "tremolo_on", "morph_on", "resonator_on" };
+                                               "filter_fx_on", "flanger_on", "phaser_on", "reverb_on", "pitch_shifter_on", "utility_on", "freq_shifter_on", "vibrato_on", "tremolo_on", "morph_on", "resonator_on", "ultracomb_on" };
       details_lookup_[kVialFxOn[VITALFX_EFFECT]].default_value = 1.0f;
     }
 #endif

@@ -12,8 +12,8 @@ it up to date. This page covers installing by hand from the portable archives on
 | `VialFX-Bundle-<version>-linux.tar.gz` | `VST3/`, `CLAP/`, `LV2/` |
 | `VialFX-Bundle-<version>-macos.zip` | `VST3/`, `CLAP/`, `LV2/`, `AU/` (universal: Intel and Apple Silicon) |
 
-Each folder holds all sixteen plugins in that format, named `Vial Chorus`, `Vial Compressor` and so on. You only need
-the formats your host uses; copy all sixteen or just the ones you want.
+Each folder holds all seventeen plugins in that format, named `Vial Chorus`, `Vial Compressor` and so on. You only need
+the formats your host uses; copy all seventeen or just the ones you want.
 
 ## Where the files go
 

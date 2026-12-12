@@ -31,6 +31,7 @@ int main(int argc, char** argv) {
   const bool vibrato_test = argc > 2 && String(argv[2]) == "--vibrato";   // vibrato: depth, rate, sum of A+B, bounded
   const bool tremolo_test = argc > 2 && String(argv[2]) == "--tremolo";   // tremolo: depth, rate, A+B sum, bounded
   const bool ultracomb_test = argc > 2 && String(argv[2]) == "--ultracomb";   // ultracomb: transparent default, comb, shift, crossover, bounded
+  const bool ucstress_test = argc > 2 && String(argv[2]) == "--ultracomb-stress";
   const bool morph_test = argc > 2 && String(argv[2]) == "--morph";   // morph: every spectral/warp mode finite + audible, latency
   const bool resonator_test = argc > 2 && String(argv[2]) == "--resonator";   // resonator: pitch, MIDI note, MPE bend, polyphony
   const bool modes_test = argc > 2 && String(argv[2]) == "--modes";   // new filter models / distortion types: finite + audible
@@ -793,6 +794,49 @@ int main(int argc, char** argv) {
     }
     std::printf(failures ? "\n%d FAILURE(S)\n" : "\nALL CHECKS PASSED\n", failures);
     return failures ? 1 : 0;
+  }
+
+  if (ucstress_test) {
+    auto find = [&](const char* name) -> AudioProcessorParameter* {
+      for (auto* p : params) if (p->getName(64).equalsIgnoreCase(name)) return p;
+      return nullptr;
+    };
+    auto hz = [](double f) { return (float) ((std::log2(f) - 4.906891) / (14.425215 - 4.906891)); };
+    struct Cfg { const char* name; float flang, chaos, phasing, speedHz, mult, strength; };
+    const Cfg cfgs[] = { {"defaults",0,0,0,0,1,1}, {"flange 5ms",0.0447f,0,0,0,1,1}, {"shift 5Hz",0,0,0,5,1,1},
+      {"typical",0.05f,0.01f,0.4f,5,3,1}, {"long",0.6f,0.3f,0.6f,12,6,1}, {"max",1,1,1,30,8,1} };
+    int bad = 0;
+    for (double rate : { 44100.0, 48000.0, 96000.0 })
+      for (int block : { 64, 480, 1024 })
+        for (auto& c : cfgs) {
+          plugin->setPlayConfigDetails(2, 2, rate, block);
+          plugin->prepareToPlay(rate, block);
+          find("Ultracomb Flanging")->setValue(c.flang); find("Ultracomb Chaos")->setValue(c.chaos);
+          find("Ultracomb Phasing")->setValue(c.phasing); find("Ultracomb Speed")->setValue((c.speedHz + 30.0f) / 60.0f);
+          find("Ultracomb Multiplier")->setValue((c.mult - 1.0f) / 7.0f); find("Ultracomb Strength")->setValue(c.strength);
+          find("Ultracomb Low Cut")->setValue(0.0f); find("Ultracomb High Cut")->setValue(1.0f);
+          plugin->reset();
+          MidiBuffer midi; AudioBuffer<float> buf(2, block); double ph = 0, sum = 0, maxjump = 0, maxabs = 0, last = 0; long n = 0;
+          bool finite = true; const int total = (int) (rate * 12 / block);
+          for (int b = 0; b < total; ++b) {
+            for (int i = 0; i < block; ++i) {
+              float v = 0.3f * (float) std::sin(ph) + 0.1f * (float) std::sin(ph * 3.01); ph += 2 * MathConstants<double>::pi * 220.0 / rate;
+              buf.setSample(0, i, v); buf.setSample(1, i, v);
+            }
+            plugin->processBlock(buf, midi);
+            if (b * (double) block / rate < 6.0) continue;   // measure the second half
+            for (int i = 0; i < block; ++i) {
+              double y = buf.getSample(0, i);
+              if (!std::isfinite(y)) finite = false;
+              sum += y; maxabs = std::max(maxabs, std::fabs(y)); maxjump = std::max(maxjump, std::fabs(y - last)); last = y; ++n;
+            }
+          }
+          double dc = n ? sum / n : 0;
+          bool ok = finite && std::fabs(dc) < 0.02 && maxabs < 4.0 && maxjump < 1.5;
+          if (!ok) ++bad;
+          std::printf("%s rate %6.0f block %4d  %-11s dc %+.4f peak %.3f maxjump %.3f %s\n", ok ? "ok:  " : "FAIL:", rate, block, c.name, dc, maxabs, maxjump, finite ? "" : "NONFINITE");
+        }
+    return bad ? 1 : 0;
   }
 
   if (ultracomb_test) {

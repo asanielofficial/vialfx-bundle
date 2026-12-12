@@ -8,6 +8,8 @@
 #include "processor.h"
 #include "freq_shifter.h"
 
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace vital {
@@ -74,6 +76,7 @@ namespace vital {
         void clear() { std::fill(buffer.begin(), buffer.end(), 0.0f); position = 0; }
         float tick(float x, float delay_samples) {
           const int size = static_cast<int>(buffer.size());
+          delay_samples = std::min(std::max(delay_samples, 0.0f), static_cast<float>(size - 2));
           buffer[position] = x;
           float read = static_cast<float>(position) - delay_samples;
           if (read < 0.0f) read += static_cast<float>(size);

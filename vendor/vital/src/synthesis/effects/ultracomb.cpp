@@ -10,7 +10,7 @@ namespace vital {
     constexpr float kUcPi = 3.14159265358979f;
     constexpr float kUcButterworthQ = 0.70710678f;
     constexpr float kUcShiftFadeSeconds = 0.05f;
-    constexpr float kUcPowerWindowSeconds = 0.016f;   // gain compensation measures over about 16 ms
+    constexpr float kUcPowerWindowSeconds = 0.3f;     // gain compensation measures over about 300 ms: it levels, it does not pump
     constexpr int kUcHilbertQuality = 1;              // 12 poles
   }
 
@@ -107,6 +107,7 @@ namespace vital {
   void Ultracomb::setSampleRate(int sample_rate) {
     Processor::setSampleRate(sample_rate);
     allocate(sample_rate);
+    hardReset();   // a new prepare starts from silence
   }
 
   void Ultracomb::hardReset() {
@@ -202,7 +203,7 @@ namespace vital {
     const float sample_smooth = 1.0f - std::exp(-1.0f / (0.02f * sample_rate));
     const float fade_step = 1.0f / (kUcShiftFadeSeconds * sample_rate);
     const float power_smooth = 1.0f - std::exp(-1.0f / (kUcPowerWindowSeconds * sample_rate));
-    const float gain_smooth = 1.0f - std::exp(-1.0f / (0.01f * sample_rate));
+    const float gain_smooth = 1.0f - std::exp(-1.0f / (0.08f * sample_rate));
     const bool shift_on = std::fabs(target_shift) > 1.0e-3f;
 
     for (int i = 0; i < num_samples; ++i) {
@@ -248,11 +249,16 @@ namespace vital {
         channel.pre_power += (mid * mid - channel.pre_power) * power_smooth;
         channel.post_power += (wet * wet - channel.post_power) * power_smooth;
         float target_gain = std::sqrt((channel.pre_power + 1.0e-9f) / (channel.post_power + 1.0e-9f));
-        target_gain = clampf(target_gain, 0.05f, 8.0f);
+        target_gain = clampf(target_gain, 0.25f, 4.0f);
         channel.gain += (target_gain - channel.gain) * gain_smooth;
         wet *= channel.gain;
 
         result[c] = mid + (wet - mid) * strength_ + lo + hi;
+      }
+      if (!std::isfinite(result[0] + result[1]) || std::fabs(result[0]) > 1.0e4f || std::fabs(result[1]) > 1.0e4f) {
+        // Something blew up (an unstable filter state): start over from silence rather than latching on.
+        hardReset();
+        result[0] = result[1] = 0.0f;
       }
       audio_out[i] = poly_float(result[0], result[1], 0.0f, 0.0f);
     }

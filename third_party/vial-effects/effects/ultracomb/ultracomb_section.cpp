@@ -84,7 +84,10 @@ class UltracombViewer : public OpenGlLineRenderer {
 
       const int full = static_cast<int>(multiplier);
       const float fraction = multiplier - full;
-      const int used = std::min(full + (fraction > 1.0e-4f ? 1 : 0), vital::Ultracomb::kMaxStages);
+      // (copies of the constants: std::min and std::max take references, which need a definition under C++14)
+      const int max_stages = vital::Ultracomb::kMaxStages;
+      const float top_db = kTopDb, bottom_db = kBottomDb;
+      const int used = std::min(full + (fraction > 1.0e-4f ? 1 : 0), max_stages);
 
       for (int i = 0; i < kResolution; ++i) {
         const float x = i / (kResolution - 1.0f);
@@ -111,8 +114,8 @@ class UltracombViewer : public OpenGlLineRenderer {
         const Complex total = Complex(1.0f, 0.0f) + (mixed - Complex(1.0f, 0.0f)) * band;
 
         float db = 20.0f * std::log10(std::max(std::abs(total), 1.0e-4f));
-        db = std::min(std::max(db, kBottomDb), kTopDb);
-        float y = (kTopDb - db) / (kTopDb - kBottomDb);
+        db = std::min(std::max(db, bottom_db), top_db);
+        float y = (top_db - db) / (top_db - bottom_db);
         setXAt(i, width * x);
         setYAt(i, height * (0.05f + 0.9f * y));
       }
@@ -128,20 +131,20 @@ namespace {
   constexpr float kW = 580.0f, kH = 136.5f;
 }
 
-UltracombSection::UltracombSection(String name) : SynthSection(name) {
-  auto knob = [&](std::unique_ptr<SynthSlider>& slider, const char* param) {
+UltracombSection::UltracombSection(String name, const std::string& id) : SynthSection(name), id_(id) {
+  auto knob = [&](std::unique_ptr<SynthSlider>& slider, const std::string& param) {
     slider = std::make_unique<SynthSlider>(param);
     addSlider(slider.get());
     slider->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
   };
-  knob(flanging_, "ultracomb_flanging");
-  knob(chaos_, "ultracomb_chaos");
-  knob(phasing_, "ultracomb_phasing");
-  knob(speed_, "ultracomb_speed");
-  knob(multiplier_, "ultracomb_multiplier");
-  knob(strength_, "ultracomb_strength");
-  knob(low_cut_, "ultracomb_low_cut");
-  knob(high_cut_, "ultracomb_high_cut");
+  knob(flanging_, id_ + "_flanging");
+  knob(chaos_, id_ + "_chaos");
+  knob(phasing_, id_ + "_phasing");
+  knob(speed_, id_ + "_speed");
+  knob(multiplier_, id_ + "_multiplier");
+  knob(strength_, id_ + "_strength");
+  knob(low_cut_, id_ + "_low_cut");
+  knob(high_cut_, id_ + "_high_cut");
   speed_->setBipolar();
 
   viewer_ = std::make_unique<UltracombViewer>();
@@ -149,7 +152,7 @@ UltracombSection::UltracombSection(String name) : SynthSection(name) {
                        strength_.get(), low_cut_.get(), high_cut_.get());
   addOpenGlComponent(viewer_.get());
 
-  on_ = std::make_unique<SynthButton>("ultracomb_on");
+  on_ = std::make_unique<SynthButton>(id_ + "_on");
   addButton(on_.get());
   setActivator(on_.get());
   setSkinOverride(Skin::kUltracomb);
@@ -198,4 +201,17 @@ void UltracombSection::resized() {
 
 void UltracombSection::setActive(bool active) {
   SynthSection::setActive(active);
+}
+
+Path UltracombSection::icon() {
+  // A comb: notches that slide (a row of teeth under a shifting wave).
+  Path path;
+  path.startNewSubPath(0.0f, 0.5f);
+  for (int i = 0; i <= 32; ++i) {
+    float x = i / 32.0f;
+    path.lineTo(x, 0.5f - 0.35f * std::fabs(std::sin(x * 4.5f * MathConstants<float>::pi)));
+  }
+  Path stroked;
+  PathStrokeType(0.1f).createStrokedPath(stroked, path);
+  return stroked;
 }

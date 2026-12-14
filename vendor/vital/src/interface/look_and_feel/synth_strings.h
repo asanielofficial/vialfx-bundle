@@ -192,7 +192,7 @@ namespace strings {
     "tremolo",
     "morph",
     "resonator",
-    "ultracomb"
+#include "../../../../../core/generated/vial_effects/effect_ids.inc"
   };
 
   const std::string kSyncedFrequencyNames[] = {
@@ -311,7 +311,7 @@ namespace strings {
     "TREMOLO",
     "MORPH",
     "RESONATOR",
-    "ULTRACOMB",
+#include "../../../../../core/generated/vial_effects/effect_titles.inc"
   };
 
   const std::string kDestinationMenuNames[vital::constants::kNumSourceDestinations + vital::constants::kNumEffects] = {
@@ -336,7 +336,7 @@ namespace strings {
     "Tremolo",
     "Morph",
     "Resonator",
-    "Ultracomb",
+#include "../../../../../core/generated/vial_effects/effect_names.inc"
   };
 
   // Distortion warp modes of the effect build's input lanes (None first; the sidechain lane offers the first seven).

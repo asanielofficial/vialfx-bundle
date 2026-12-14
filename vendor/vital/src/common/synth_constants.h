@@ -118,7 +118,7 @@ namespace vital {
       kTremolo,
       kMorph,
       kResonator,
-      kUltracomb,
+#include "../../../../core/generated/vial_effects/effect_enum.inc"
       kNumEffects
     };
 

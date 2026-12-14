@@ -18,5 +18,5 @@
 #include "freq_shifter_section.cpp"
 #include "vibrato_section.cpp"
 #include "resonator_section.cpp"
+#include "../generated/vial_effects/effect_unity_interface.inc"
 #include "tremolo_section.cpp"
-#include "ultracomb_section.cpp"

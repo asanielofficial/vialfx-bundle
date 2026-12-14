@@ -38,6 +38,9 @@ set_target_properties(vitalfx_resources PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # ---- Our own code --------------------------------------------------------------------------------
 set(VITALFX_CORE_CPP)  # compiled inside core/unity/interface_editor_sections2.cpp
 
+# Effects from third_party/vial-effects (see its README): LV2 classes and the plugin targets are generated.
+include(${CMAKE_SOURCE_DIR}/core/generated/vial_effects/bundle_lv2_classes.cmake)
+
 # Dev convenience: -DVITALFX_ONLY="Reverb;Delay" builds just those plugins.
 set(VITALFX_ONLY "" CACHE STRING "Limit the build to these plugin targets (default: all)")
 
@@ -135,7 +138,7 @@ function(vitalfx_add_plugin)
     foreach(pair Chorus:ChorusPlugin Compressor:CompressorPlugin Delay:DelayPlugin Distortion:DistortionPlugin
                  EQ:EQPlugin Filter:FilterPlugin Flanger:FlangerPlugin Phaser:PhaserPlugin Reverb:ReverbPlugin
                  PitchShifter:PitchPlugin FreqShifter:SpectralPlugin Vibrato:ModulatorPlugin Tremolo:ModulatorPlugin
-                 Morph:WaveshaperPlugin Resonator:FilterPlugin Ultracomb:FlangerPlugin)
+                 Morph:WaveshaperPlugin Resonator:FilterPlugin ${VIAL_SHARED_LV2_CLASSES})
       string(REPLACE ":" ";" kv ${pair})
       list(GET kv 0 k)
       list(GET kv 1 v)
@@ -195,4 +198,5 @@ vitalfx_add_plugin(NAME Vibrato     EFFECT 12 CODE VfVb)
 vitalfx_add_plugin(NAME Tremolo     EFFECT 13 CODE VfTm)
 vitalfx_add_plugin(NAME Morph       EFFECT 14 CODE VfMp)
 vitalfx_add_plugin(NAME Resonator   EFFECT 15 CODE VfRs WANTS_MIDI TRUE MIDI_CC TRUE)
-vitalfx_add_plugin(NAME Ultracomb   EFFECT 16 CODE VfUc)
+# Effects from third_party/vial-effects, one plugin each (Ultracomb, ...).
+include(${CMAKE_SOURCE_DIR}/core/generated/vial_effects/bundle_plugins.cmake)

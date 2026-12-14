@@ -30,7 +30,7 @@
 #include "freq_shifter_module.h"
 #include "vibrato_module.h"
 #include "resonator_module.h"
-#include "ultracomb_module.h"
+#include "../../../../../core/generated/vial_effects/effect_module_includes.inc"
 #include "tremolo_module.h"
 #include "morph_module.h"
 #include "synth_strings.h"
@@ -125,8 +125,7 @@ namespace vital {
         return new MorphModule();
       case constants::kResonator:
         return new ResonatorModule(resonator_midi_);
-      case constants::kUltracomb:
-        return new UltracombModule();
+#include "../../../../../core/generated/vial_effects/effect_module_cases.inc"
       default:
         return nullptr;
     }

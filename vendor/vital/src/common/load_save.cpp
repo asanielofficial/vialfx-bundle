@@ -1815,7 +1815,9 @@ File LoadSave::getDataDirectory() {
 #ifdef VITALFX_EFFECT
   // VialFX: presets live in <Documents>/VialFX/Bundle/<Effect>/ (User/Presets/... inside it).
   static const char* const kVialFxFolders[] = { "Chorus", "Compressor", "Delay", "Distortion", "EQ",
-                                                "Filter", "Flanger", "Phaser", "Reverb", "Pitch Shifter", "Utility", "Freq Shifter", "Vibrato", "Tremolo", "Morph", "Resonator", "Ultracomb" };
+                                                "Filter", "Flanger", "Phaser", "Reverb", "Pitch Shifter", "Utility", "Freq Shifter", "Vibrato", "Tremolo", "Morph", "Resonator",
+#include "../../../../core/generated/vial_effects/bundle_folders.inc"
+};
   File vialfx_directory = File::getSpecialLocation(File::userDocumentsDirectory)
                               .getChildFile("VialFX").getChildFile("Bundle")
                               .getChildFile(kVialFxFolders[VITALFX_EFFECT]);

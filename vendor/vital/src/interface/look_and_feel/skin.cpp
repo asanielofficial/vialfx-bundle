@@ -58,7 +58,7 @@ namespace {
     "Tremolo",
     "Morph",
     "Resonator",
-    "Ultracomb",
+#include "../../../../../core/generated/vial_effects/effect_skin_names.inc"
     "Modulation Drag Drop",
     "Modulation Matrix",
     "Preset Browser",
@@ -715,7 +715,7 @@ namespace {
       { "Tremolo", Skin::kTremolo },
       { "Morph", Skin::kMorph },
       { "Resonator", Skin::kResonator },
-      { "Ultracomb", Skin::kUltracomb },
+#include "../../../../../core/generated/vial_effects/effect_skin_map.inc"
     };
     return modules;
   }

@@ -110,9 +110,16 @@ Do this once per host, on its own branch:
 
 | Effect | Slot | VialFX | VialFX-Bundle | VialSynth |
 | --- | --- | --- | --- | --- |
-| Ultracomb | 16 | yes | planned | planned |
+| Ultracomb | 16 | yes | yes | planned |
 
 The effects that predate this repo (Chorus to Resonator) are still registered by hand in each host. They can move
 here one at a time: copy their files into a folder, write the manifest, and delete the hand-written entries.
 
 Licensed under GPL-3.0-or-later, as Vital.
+
+## One plugin per effect (VialFX-Bundle, VialLauncher)
+
+Run the generator with `--bundle` and give each effect a `bundle` block in `effect.json`
+(`plugin`, `code` = unique 4-character plugin code, `lv2_class`, optional `product`, `midi`, `midi_cc`, `keytrack`).
+It then also writes `bundle_*.inc`, `bundle_plugins.cmake` (one `vitalfx_add_plugin` line per effect) and
+`bundle_plugin_names.txt`, so a new effect becomes its own installable plugin without touching the host's CMake.

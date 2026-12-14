@@ -39,6 +39,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha=$(gh run view "${{ inputs.run_id }}" --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)
+          # effects.json lists the plugins in this release (read by VialLauncher).
+          python3 .github/scripts/effects_manifest.py dist/effects.json $(ls dist/*.zip dist/*.tar.gz 2>/dev/null)
           gh release delete "${{ inputs.tag }}" --yes --cleanup-tag || true
           gh release create "${{ inputs.tag }}" dist/* --target "$sha" --latest \
             --title "VialFX-Bundle 1.4.1" \

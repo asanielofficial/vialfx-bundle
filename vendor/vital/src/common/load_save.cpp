@@ -15,6 +15,7 @@
  */
 
 #include "load_save.h"
+#include "../../../../third_party/vial-effects/effects/ultracomb/ultracomb_legacy.h"
 #include "modulation_connection_processor.h"
 #include "sound_engine.h"
 #include "midi_manager.h"
@@ -117,6 +118,7 @@ json LoadSave::stateToJson(SynthBase* synth, const CriticalSection& critical_sec
   }
 
   settings_data["modulations"] = modulations;
+  settings_data["ultracomb_tuning"] = 2;   // values use the retuned Ultracomb ranges
 
   if (synth->getWavetableCreator(0)) {
     json wavetables;
@@ -1090,6 +1092,14 @@ bool LoadSave::jsonToState(SynthBase* synth, std::map<std::string, String>& save
     data = updateFromOldVersion(data);
   
   json settings = data["settings"];
+  // Saved before Ultracomb was retuned: bring its values to the new ranges so it sounds as close as it can.
+  if (!settings.count("ultracomb_tuning")) {
+    for (const char* name : { "strength", "phasing", "flanging", "chaos", "speed" }) {
+      std::string control = std::string("ultracomb_") + name;
+      if (settings.count(control))
+        vital_ultracomb::convertLegacyValue(name, settings[control]);
+    }
+  }
   json modulations = settings["modulations"];
   json sample = settings["sample"];
   json wavetables = settings["wavetables"];

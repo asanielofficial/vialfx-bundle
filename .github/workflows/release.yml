@@ -2,7 +2,7 @@ name: Publish release
 
 # Publishes a version release (and its tag) from the artifacts of an already finished, successful
 # "Build VialFX-Bundle" run, so the files are exactly the ones that were built and tested. Run it from the Actions
-# tab with the run id and the tag (for example v1.4.1). The release text is RELEASE_NOTES.md.
+# tab with the run id and the tag (for example v1.5). The release text is RELEASE_NOTES.md.
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +13,7 @@ on:
       tag:
         description: "Release tag"
         type: string
-        default: v1.4.1
+        default: v1.5
 
 permissions:
   contents: write
@@ -45,5 +45,5 @@ jobs:
           python3 .github/scripts/effects_manifest.py dist/effects.json $(ls dist/*.zip dist/*.tar.gz 2>/dev/null)
           gh release delete "${{ inputs.tag }}" --yes --cleanup-tag || true
           gh release create "${{ inputs.tag }}" dist/* --target "$sha" --latest \
-            --title "VialFX-Bundle 1.4.1" \
+            --title "VialFX-Bundle 1.5" \
             --notes-file RELEASE_NOTES.md

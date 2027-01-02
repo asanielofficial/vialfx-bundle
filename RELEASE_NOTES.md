@@ -1,18 +1,19 @@
-# VialFX-Bundle 1.4.1
+# VialFX-Bundle 1.5
 
-Sixteen audio effect plugins, each one its own plugin in its own window, built from the effects of the open-source
+Seventeen audio effect plugins, each one its own plugin in its own window, built from the effects of the open-source
 synthesizer Vital and a few new ones in the same style. VST3, CLAP and LV2 for Windows, Linux and macOS, plus AU for macOS.
 
-## Unreleased
+## What's new in 1.5
 
-- **New: Vial Ultracomb.** A flanger, a phaser and a frequency shifter in series, stacked up to eight times, with a
-  crossover so only the middle band is processed and automatic gain compensation. Controls: Flanging, Chaos, Phasing,
-  Speed, Multiplier, Strength, Low Cut and High Cut, with a live response display. Flanging and Chaos have fine control
-  at short times, change time with a glide or a crossfade (no pitch sweeps), and long delays do not stack into dense echoes. VST3, CLAP and LV2 (and AU on macOS).
+- **New: Vial Ultracomb**, the seventeenth plugin. A flanger, a phaser and a frequency shifter in series, stacked up to
+  eight times, with a crossover so only the middle band is processed and automatic level matching. Controls: Flanging
+  and Chaos (0 to 20 ms), Phasing, Speed (-30 to +30 Hz), Multiplier, Strength, Low Cut and High Cut, with a live
+  response display. Presets saved with nightly builds are converted to the new ranges; modulation amounts are not.
+- **Vial Morph:** the Random Amplitudes dice is a 0/1 switch that scrambles the seed on every flip, and a new
+  automatable **Morph Random Seed** parameter (0 to 999) holds the seed.
+- **Faster:** quicker plugin start-up, and less CPU in the spectral, pitch shifting and vocoder processing.
 
-- **Vial Morph:** the Random Amplitudes dice is a 0/1 switch that scrambles the seed on every flip, and there is a new automatable **Morph Random Seed** parameter (0 to 999). The editor's dice click writes the new seed into that parameter.
-
-## What's new in 1.4.1
+## What was new in 1.4.1
 
 - **Fix (Linux):** opening the Vial Delay editor crashed in the 1.4 Linux build (VST3, CLAP and LV2), caused by a GCC 11 miscompile of JUCE's rectangle drawing; patched in the vendored JUCE. Windows and macOS builds were not affected.
 - CI now opens every plugin's editor on Linux so this kind of crash is caught before release.
@@ -52,11 +53,11 @@ synthesizer Vital and a few new ones in the same style. VST3, CLAP and LV2 for W
 
 | File | What it is |
 |---|---|
-| `VialFX-Bundle-1.4.1-linux.tar.gz` | Linux VST3 + CLAP |
-| `VialFX-Bundle-1.4.1-windows.zip`, `VialFX-Bundle-1.4.1-macos.zip` | Manual-install archives |
+| `VialFX-Bundle-1.5-linux.tar.gz` | Linux VST3, CLAP and LV2 |
+| `VialFX-Bundle-1.5-windows.zip`, `VialFX-Bundle-1.5-macos.zip` | Manual-install archives |
 
 Builds are unsigned (macOS: ad-hoc signed). Windows: *More info > Run anyway* on the SmartScreen prompt. macOS:
-right-click the installer and choose *Open*. See the README for install locations.
+right-click the plugin and choose *Open*. See the README for install locations.
 
 ## The plugins
 

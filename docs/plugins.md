@@ -98,15 +98,12 @@ Ultracomb is the effect chain Au5 describes: a flanger, a phaser and a frequency
 times. The flanger makes a comb of notches, the phaser adds more, and the shifter makes every notch slide up or down the
 spectrum, so the sound keeps sweeping without an LFO. It is modeled on Wasaka0's
 [Ultracomb](https://github.com/Wasaka0/ultracomb) plugin (GPL-3.0); this is a separate implementation with the same
-controls and ranges.
+controls and shorter, gentler ranges.
 
-- **Flanging** (0 to 2.5 s): delay of the wet path. The knob is weighted towards short times: roughly the first third of
-  its travel covers 0 to 20 ms, where the comb is, and long echoes sit at the far end.
-- **Chaos** (0 to 2.5 s): delay of the dry path, which detunes the comb against the wet path. Same scale as Flanging.
+- **Flanging** (0 to 20 ms): delay of the wet path, which sets the comb. The knob has fine control at short times.
+- **Chaos** (0 to 20 ms): delay of the dry path, which detunes the comb against the wet path. Same scale as Flanging.
 - Both delays move without pitch glides: small moves (dragging a knob, an LFO) glide like a tape delay, and a big jump
-  crossfades to the new time in about 25 ms. In stacked stages, comb-range times (up to 30 ms) are the same in every
-  stage, so stacking deepens the same notches. The part of a delay beyond 30 ms gets shorter in each later stage, so
-  long delays make a handful of echoes and not a dense cloud.
+  crossfades to the new time in about 25 ms.
 - **Phasing:** one control for the phaser. Raising it lowers the all-pass centre frequency and widens it (nine notches).
   At 0 the phaser does nothing.
 - **Speed** (-30 to +30 Hz): frequency shift of the wet path. This is what moves the notches. At 0 the pattern stands still.
@@ -117,7 +114,7 @@ controls and ranges.
 - The display shows the frequency response of the whole effect and scrolls (slowed down) when Speed is not 0.
 
 The default settings leave the sound unchanged. Try Flanging around 1 to 5 ms with a Speed of +2 to +10 Hz and a
-Multiplier of 3 or more. High Multiplier values with long delays use a lot of memory and CPU.
+Multiplier of 3 or more. At Multiplier 8 with high Chaos and Speed the level drops noticeably.
 
 ## Vial Resonator
 
